@@ -230,12 +230,19 @@ For EACH headline return:
 - "mainstream": about 100 words on how mainstream media is framing it: the dominant narrative, sources, and consensus
 - "contrarian": about 100 words on the strongest contrarian or heterodox counter-view: what the mainstream framing underplays, ignores, or gets wrong
 
-Write plainly and concretely, like an editor's letter. No hype, no hedging boilerplate.
+${searchEnabled('digest') ? `Before writing, use web_search (at most ${maxSearches('digest')} searches in total) to check how each story is being covered right now, by mainstream outlets and by dissenting voices. Base both views on what you find, not on background knowledge. If coverage of a story is thin, say so briefly.
+
+` : ''}Write plainly and concretely, like an editor's letter. No hype, no hedging boilerplate.
 
 Return ONLY a JSON array in the same order as the headlines (no markdown):
 [{ "topic": "...", "mainstream": "...", "contrarian": "..." }]`;
 
-      const raw    = await callClaude(prompt, 2200);
+      const raw = await callClaude(
+        prompt,
+        10000,   // room for thinking + searches + three stories
+        searchEnabled('digest') ? [webSearchTool(modelFor('digest'), maxSearches('digest'))] : null,
+        'digest',
+      );
       const parsed = extractJson(raw, '[');
       if (!Array.isArray(parsed) || !parsed.length) throw new Error('Unexpected response format');
 

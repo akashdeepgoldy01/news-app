@@ -676,7 +676,9 @@
   }
 
   // Fill both cards from an analysis object (fresh or from the library).
-  function renderAnalysis(a) {
+  // revealRefs: show stored sources right away (library entries); otherwise
+  // they stay behind the See Sources button, which then opens instantly.
+  function renderAnalysis(a, { revealRefs = false } = {}) {
     const sides = { ms: a.mainstream, ct: a.contrarian };
     Object.entries(sides).forEach(([p, side]) => {
       document.getElementById(`${p}-title`).textContent = side.title || '';
@@ -690,7 +692,7 @@
       }
       document.getElementById(`${p}-refs-section`).classList.remove('hidden');
       // Stored refs were validated when fetched; show them as-is.
-      if (Array.isArray(a.refs?.[p])) showRefs(p, a.refs[p], null);
+      if (revealRefs && Array.isArray(a.refs?.[p])) showRefs(p, a.refs[p], null);
       renderFeedback(p);
     });
     setActionsVisible(true);
@@ -704,7 +706,7 @@
   }
 
   // ── Analyze ─────────────────────────────────────────────────────
-  function buildAnalysisPrompt(topic, lens, win, countryLabel) {
+  function buildAnalysisPrompt(topic, lens, win, countryLabel, search) {
     const fromStr = fmtDate(win.from);
     const toStr   = fmtDate(win.to);
     const withShift = win.custom || win.days >= 7;
@@ -713,24 +715,36 @@
 LENS: Analyze both perspectives strictly through a ${LENSES[lens].label.toLowerCase()} lens, focused on ${LENSES[lens].focus}. Both the mainstream and the contrarian view should be ${LENSES[lens].label.toLowerCase()} arguments, not general ones.
 ` : '';
 
+    const searchBlock = search ? `
+RESEARCH FIRST: Use web_search (at most ${search.maxUses} searches) to find real coverage of this topic published between ${isoDate(win.from)} and ${isoDate(win.to)}:
+- how major mainstream outlets are reporting and framing it
+- the strongest dissenting or heterodox analysis (independent analysts, opinion and specialist outlets, foreign media)
+Base both perspectives on what you actually find, not on background knowledge. If recent coverage is thin, say so plainly in the summary instead of inventing a framing.
+` : '';
+
     const shiftField = (side) => withShift ? `,
     "shift": "1-2 sentences on how the ${side} framing changed between ${fromStr} and ${toStr}. If it held steady, say so and why."` : '';
+
+    const sourcesField = search ? `,
+    "sources": [{ "title": "Article headline", "url": "https://...", "source": "Outlet name", "date": "YYYY-MM-DD" }]` : '';
 
     return `You are a media analyst. For the topic: "${topic}"
 
 TIME WINDOW: Consider coverage published between ${fromStr} and ${toStr} (${win.label.toLowerCase()}). The reader follows news from ${countryLabel}.
-${lensBlock}
-Provide two distinct perspectives in this exact JSON format (no markdown, just raw JSON):
+${lensBlock}${searchBlock}
+Provide two distinct perspectives in this exact JSON format${search ? ' as your final message' : ''} (no markdown, just raw JSON):
 {
   "mainstream": {
     "title": "A short headline capturing the mainstream media angle (10 words max)",
-    "summary": "3-4 sentences describing how mainstream media typically frames this topic. What narratives, sources, and framings dominate? Be specific and concrete."${shiftField('mainstream')}
+    "summary": "3-4 sentences describing how mainstream media frames this topic. What narratives, sources, and framings dominate? Be specific and concrete."${shiftField('mainstream')}${sourcesField}
   },
   "contrarian": {
     "title": "A short headline capturing the contrarian or dissenting angle (10 words max)",
-    "summary": "3-4 sentences describing the contrarian or heterodox perspective — what mainstream coverage underplays, ignores, or gets wrong. Be specific and concrete."${shiftField('contrarian')}
+    "summary": "3-4 sentences describing the contrarian or heterodox perspective — what mainstream coverage underplays, ignores, or gets wrong. Be specific and concrete."${shiftField('contrarian')}${sourcesField}
   }
-}`;
+}${search ? `
+
+For each side's "sources", list up to 2 articles from your search results that represent that side, published in the window. Use exact URLs from the results. An empty list is better than a guess.` : ''}`;
   }
 
   async function analyze() {
@@ -757,18 +771,36 @@ Provide two distinct perspectives in this exact JSON format (no markdown, just r
     icon.textContent = 'hourglass_empty';
     document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const prompt = buildAnalysisPrompt(topic, currentLens, win, COUNTRIES[currentCountry].label);
+    const useSearch = searchEnabled('analysis');
+    const search    = useSearch ? { maxUses: maxSearches('analysis') } : null;
+    const prompt    = buildAnalysisPrompt(topic, currentLens, win, COUNTRIES[currentCountry].label, search);
     const withShift = win.custom || win.days >= 7;
 
     try {
-      const raw    = await callClaude(prompt, withShift ? 1100 : 800);
-      const parsed = extractJson(raw);
+      const { content } = await callClaudeRaw({
+        task: 'analysis',
+        prompt,
+        maxTokens: 8000,   // room for thinking + search + the JSON answer
+        tools: useSearch ? [webSearchTool(modelFor('analysis'), search.maxUses)] : null,
+      });
+      const parsed = extractJson(finalText(content));
       if (seq !== analyzeSeq) return;
       if (!parsed.mainstream?.summary || !parsed.contrarian?.summary) throw new Error('Unexpected response format');
 
       const side = s => ({ title: s.title || '', summary: s.summary || '', ...(withShift && s.shift ? { shift: s.shift } : {}) });
       analysis.mainstream = side(parsed.mainstream);
       analysis.contrarian = side(parsed.contrarian);
+
+      // Sources come from the same search; only links the search really
+      // returned, inside the freshness window, are kept.
+      if (useSearch) {
+        const found = searchResults(content);
+        const srcWin = refsWindowFor(analysis);
+        analysis.refs = {
+          ms: verifiedRefs(parsed.mainstream.sources, found, srcWin),
+          ct: verifiedRefs(parsed.contrarian.sources, found, srcWin),
+        };
+      }
       currentAnalysis = analysis;
       renderAnalysis(analysis);
 
@@ -802,7 +834,7 @@ Provide two distinct perspectives in this exact JSON format (no markdown, just r
     };
     const meta = analysisMeta(currentAnalysis);
     prepareResults(entry.topic, meta + (entry.createdAt ? ` · Analyzed ${fmtDate(entry.createdAt)}` : ''));
-    renderAnalysis(currentAnalysis);
+    renderAnalysis(currentAnalysis, { revealRefs: true });
   }
 
   // ── Sources ─────────────────────────────────────────────────────
@@ -859,6 +891,9 @@ Provide two distinct perspectives in this exact JSON format (no markdown, just r
       if (a === currentAnalysis) showRefs(perspective, refs, win);
     };
 
+    // Already found by the analysis search → show them, no API call
+    if (Array.isArray(a.refs[perspective])) { showRefs(perspective, a.refs[perspective], null); return; }
+
     // Cache hit → instant render, no API call
     const key   = refsCacheKey(topic, perspective, win);
     const cache = readRefsCache();
@@ -889,15 +924,14 @@ Return ONLY this JSON (no markdown, no surrounding text):
 }`;
 
     try {
-      const raw = await callClaude(prompt, 1500, [{
-        type: 'web_search_20250305',
-        name: 'web_search',
-        max_uses: 2,
-      }]);
-      const parsed = extractJson(raw);
-      const refs = (parsed.references || [])
-        .filter(r => r && r.url && r.title && isWithinWindow(r.date, win))
-        .slice(0, 2);
+      const { content } = await callClaudeRaw({
+        task: 'sources',
+        prompt,
+        maxTokens: 4000,
+        tools: [webSearchTool(modelFor('sources'), 2)],
+      });
+      const parsed = extractJson(finalText(content));
+      const refs = verifiedRefs(parsed.references, searchResults(content), win);
 
       writeRefsCache(key, refs);
       finish(refs);

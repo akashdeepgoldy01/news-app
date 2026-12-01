@@ -48,37 +48,130 @@ function parseLooseDate(s) {
   return isNaN(d.getTime()) ? null : d;
 }
 
+// ── Model + search settings (from config.js) ──────────────────────
+// Tasks: 'analysis' (perspectives), 'sources' (See Sources fallback),
+// 'trending' (picking distinct headlines), 'digest' (Daily Brief).
+const DEFAULT_MODEL = 'claude-haiku-5-5';
+
+function cfg() { return typeof CONFIG !== 'undefined' ? CONFIG : {}; }
+
+function modelFor(task) {
+  const c = cfg();
+  return (c.models && c.models[task]) || c.model || DEFAULT_MODEL;
+}
+
+// Web search on/off per task ('analysis', 'digest'); on unless set to false.
+function searchEnabled(task) {
+  const ws = cfg().webSearch;
+  return !(ws && ws[task] === false);
+}
+
+function maxSearches(task) {
+  const ws = cfg().webSearch || {};
+  const n = task === 'digest' ? ws.maxSearchesPerDigest : ws.maxSearchesPerAnalysis;
+  return Math.max(1, Number(n) || (task === 'digest' ? 6 : 3));
+}
+
+// The dynamic-filtering search tool needs Opus/Sonnet 4.6+ or Fable/Mythos;
+// Haiku and older models use the basic tool.
+function webSearchTool(model, maxUses) {
+  const dynamic = /claude-(opus-(4-[6-9]|5)|sonnet-(4-6|5)|fable|mythos)/.test(model);
+  return { type: dynamic ? 'web_search_20260209' : 'web_search_20250305', name: 'web_search', max_uses: maxUses };
+}
+
 // ── Claude API helper ─────────────────────────────────────────────
-async function callClaude(prompt, maxTokens, tools = null) {
-  if (typeof CONFIG === 'undefined' || !CONFIG.apiKey) {
+// Returns the full response (all content blocks). Continues automatically
+// when a long web-search turn pauses (stop_reason "pause_turn").
+async function callClaudeRaw({ task, prompt, maxTokens, tools = null }) {
+  const c = cfg();
+  if (!c.apiKey) {
     throw new Error('Missing config.js. Copy config.example.js to config.js and add your API key.');
   }
-  const body = {
-    model: CONFIG.model || 'claude-sonnet-4-6',
-    max_tokens: maxTokens,
-    messages: [{ role: 'user', content: prompt }],
-  };
-  if (tools) body.tools = tools;
+  const messages = [{ role: 'user', content: prompt }];
+  let content = [];
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': CONFIG.apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error?.message || `API error ${res.status}`);
+  for (let turn = 0; turn < 4; turn++) {
+    const body = { model: modelFor(task), max_tokens: maxTokens, messages };
+    if (tools) body.tools = tools;
+    if (c.effort) body.output_config = { effort: c.effort };
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': c.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+    const data = await res.json();
+    content = content.concat(data.content || []);
+
+    if (data.stop_reason === 'pause_turn') {
+      messages.push({ role: 'assistant', content: data.content });
+      continue;
+    }
+    if (data.stop_reason === 'refusal') throw new Error('The model declined to analyze this topic.');
+    if (data.stop_reason === 'max_tokens') throw new Error('The response was cut off. Try again.');
+    return { content, stopReason: data.stop_reason, usage: data.usage };
   }
-  const data = await res.json();
-  // Pick last text block (after any tool use)
-  const textBlocks = (data.content || []).filter(b => b.type === 'text');
-  if (!textBlocks.length) throw new Error('No text response from Claude');
-  return textBlocks[textBlocks.length - 1].text.trim();
+  throw new Error('The search took too long. Try again.');
+}
+
+// Text written after the last search (search answers arrive in several
+// text blocks, split around citations).
+function finalText(content) {
+  let start = 0;
+  content.forEach((b, i) => {
+    if (b.type === 'server_tool_use' || b.type === 'web_search_tool_result') start = i + 1;
+  });
+  const text = content.slice(start).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  if (!text) throw new Error('No text response from Claude');
+  return text;
+}
+
+async function callClaude(prompt, maxTokens, tools = null, task = 'analysis') {
+  const { content } = await callClaudeRaw({ task, prompt, maxTokens, tools });
+  return finalText(content);
+}
+
+// URLs the search actually returned, so links the model cites can be
+// checked against them (no invented links).
+function normalizeUrl(u) {
+  try {
+    const x = new URL(u);
+    x.hash = '';
+    return (x.host.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '') + x.search).toLowerCase();
+  } catch { return String(u || '').toLowerCase(); }
+}
+function searchResults(content) {
+  const map = new Map();
+  content.forEach(b => {
+    if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
+      b.content.forEach(r => { if (r && r.url) map.set(normalizeUrl(r.url), r); });
+    }
+  });
+  return map;
+}
+
+// Keep only references that came from the search and fall inside `win`.
+function verifiedRefs(refs, found, win, limit = 2) {
+  return (Array.isArray(refs) ? refs : [])
+    .filter(r => r && r.url && r.title)
+    .map(r => {
+      const hit = found.get(normalizeUrl(r.url));
+      if (!hit) return null;
+      let date = parseLooseDate(r.date) ? r.date : null;
+      if (!date && parseLooseDate(hit.page_age)) date = isoDate(parseLooseDate(hit.page_age));
+      return date ? { title: r.title, url: hit.url, source: r.source || '', date } : null;
+    })
+    .filter(r => r && isWithinWindow(r.date, win))
+    .slice(0, limit);
 }
 
 function extractJson(raw, open = '{') {
@@ -272,7 +365,7 @@ ${listed}
 Output format: [${example}]`;
 
   try {
-    const raw   = await callClaude(prompt, 150);
+    const raw   = await callClaude(prompt, 2000, null, 'trending');
     const match = raw.match(/\[[\d,\s]+\]/);
     if (!match) throw new Error('No indices array in response');
     const picked = [...new Set(JSON.parse(match[0]))]
