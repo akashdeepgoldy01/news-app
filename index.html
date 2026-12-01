@@ -718,11 +718,11 @@
   function renderAnalysis(a, { revealRefs = false } = {}) {
     const sides = { ms: a.mainstream, ct: a.contrarian };
     Object.entries(sides).forEach(([p, side]) => {
-      document.getElementById(`${p}-title`).textContent = side.title || '';
-      document.getElementById(`${p}-body`).textContent  = side.summary || '';
+      document.getElementById(`${p}-title`).textContent = cleanText(side.title);
+      document.getElementById(`${p}-body`).textContent  = cleanText(side.summary);
       const shiftEl = document.getElementById(`${p}-shift`);
       if (side.shift) {
-        document.getElementById(`${p}-shift-text`).textContent = side.shift;
+        document.getElementById(`${p}-shift-text`).textContent = cleanText(side.shift);
         shiftEl.classList.remove('hidden');
       } else {
         shiftEl.classList.add('hidden');
@@ -905,7 +905,9 @@ Provide two distinct perspectives in this exact JSON format${search ? ' as your 
   }
 }${search ? `
 
-For each side's "sources", list up to 2 articles from your search results that represent that side, published in the window. Use exact URLs from the results. An empty list is better than a guess.` : ''}`;
+For each side's "sources", list up to 2 articles from your search results that represent that side, published in the window. Use exact URLs from the results. An empty list is better than a guess.
+
+Write every text field as plain prose: no <cite> tags, citation markers, HTML or markdown inside the JSON.` : ''}`;
   }
 
   async function analyze() {
@@ -951,7 +953,7 @@ For each side's "sources", list up to 2 articles from your search results that r
       if (seq !== analyzeSeq) return;
       if (!parsed.mainstream?.summary || !parsed.contrarian?.summary) throw new Error('Unexpected response format');
 
-      const side = s => ({ title: s.title || '', summary: s.summary || '', ...(withShift && s.shift ? { shift: s.shift } : {}) });
+      const side = s => ({ title: cleanText(s.title), summary: cleanText(s.summary), ...(withShift && s.shift ? { shift: cleanText(s.shift) } : {}) });
       analysis.mainstream = side(parsed.mainstream);
       analysis.contrarian = side(parsed.contrarian);
 

@@ -32,6 +32,16 @@ function isoDate(d) {
   const x = new Date(d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 }
+// Removes citation markup the model sometimes writes inline when it uses
+// web search, e.g. <cite index="12-2">…</cite>, keeping the text inside.
+function cleanText(s) {
+  return String(s ?? '')
+    .replace(/<\/?cite\b[^>]*>/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+}
+
 function fmtDate(dateStr) {
   const d = new Date(dateStr);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });

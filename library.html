@@ -109,8 +109,8 @@
             <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mb-2">${escapeHtml(meta)}</p>
             <h2 class="font-headline italic text-2xl leading-snug text-on-surface group-hover:text-primary transition-colors mb-3">${escapeHtml(it.topic)}</h2>
             <div class="grid sm:grid-cols-2 gap-x-6 gap-y-2">
-              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-primary mr-1">Mainstream</span>${escapeHtml(it.mainstream?.title || '')}</p>
-              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-secondary mr-1">Contrarian</span>${escapeHtml(it.contrarian?.title || '')}</p>
+              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-primary mr-1">Mainstream</span>${escapeHtml(cleanText(it.mainstream?.title))}</p>
+              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-secondary mr-1">Contrarian</span>${escapeHtml(cleanText(it.contrarian?.title))}</p>
             </div>
           </a>
           <button type="button" data-remove="${escapeAttr(it.id)}" aria-label="Remove ${escapeAttr(it.topic)} from library" title="Remove"

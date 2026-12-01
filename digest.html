@@ -232,7 +232,7 @@ For EACH headline return:
 
 ${searchEnabled('digest') ? `Before writing, use web_search (at most ${maxSearches('digest')} searches in total) to check how each story is being covered right now, by mainstream outlets and by dissenting voices. Base both views on what you find, not on background knowledge. If coverage of a story is thin, say so briefly.
 
-` : ''}Write plainly and concretely, like an editor's letter. No hype, no hedging boilerplate.
+` : ''}Write plainly and concretely, like an editor's letter. No hype, no hedging boilerplate. Plain prose only: no <cite> tags, citation markers, HTML or markdown.
 
 Return ONLY a JSON array in the same order as the headlines (no markdown):
 [{ "topic": "...", "mainstream": "...", "contrarian": "..." }]`;
@@ -248,9 +248,9 @@ Return ONLY a JSON array in the same order as the headlines (no markdown):
 
       const items = parsed.slice(0, picks.length).map((it, i) => ({
         headline:   picks[i],
-        topic:      String(it.topic || picks[i]),
-        mainstream: String(it.mainstream || ''),
-        contrarian: String(it.contrarian || ''),
+        topic:      cleanText(it.topic || picks[i]),
+        mainstream: cleanText(it.mainstream),
+        contrarian: cleanText(it.contrarian),
       })).filter(it => it.mainstream && it.contrarian);
       if (!items.length) throw new Error('Unexpected response format');
 

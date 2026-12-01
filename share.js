@@ -141,8 +141,8 @@ async function renderShareCard(a, link) {
   const panelTop = y + 28;
   const panelH = Math.min(260, Math.floor((footerTop - panelTop - gap) / 2));
   const panels = [
-    { label: 'MAINSTREAM MEDIA', color: SHARE_COLORS.primary,   title: a.mainstream?.title },
-    { label: 'CONTRARIAN VIEW',  color: SHARE_COLORS.secondary, title: a.contrarian?.title },
+    { label: 'MAINSTREAM MEDIA', color: SHARE_COLORS.primary,   title: cleanText(a.mainstream?.title) },
+    { label: 'CONTRARIAN VIEW',  color: SHARE_COLORS.secondary, title: cleanText(a.contrarian?.title) },
   ];
   panels.forEach((p, i) => {
     const top = panelTop + i * (panelH + gap);
