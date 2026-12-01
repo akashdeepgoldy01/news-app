@@ -9,6 +9,12 @@ const CONFIG = {
   // Anthropic API key (console.anthropic.com → API Keys).
   apiKey: 'sk-ant-...',
 
+  // Features you can switch on or off. Off by default.
+  features: {
+    lenses:     false,   // Economic / Legal / Ethical / Historical lens chips
+    dailyBrief: false,   // Daily Brief page, nav link and sign-up prompt
+  },
+
   // Which Claude model each part of the app uses.
   // Haiku 5.5 is the cheapest ($0.10 / $0.50 per million tokens in / out).
   // To compare quality, try 'claude-sonnet-5-5' ($2 / $10) for analysis.

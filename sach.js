@@ -55,6 +55,13 @@ const DEFAULT_MODEL = 'claude-haiku-5-5';
 
 function cfg() { return typeof CONFIG !== 'undefined' ? CONFIG : {}; }
 
+// Optional features, off unless switched on in config.js:
+//   features: { lenses: true, dailyBrief: true }
+function featureOn(name) {
+  const f = cfg().features || {};
+  return f[name] === true;
+}
+
 function modelFor(task) {
   const c = cfg();
   return (c.models && c.models[task]) || c.model || DEFAULT_MODEL;
@@ -471,6 +478,7 @@ function bumpAnalysisCount() {
   return n;
 }
 function shouldNudgeDigest() {
+  if (!featureOn('dailyBrief')) return false;
   return (Number(lsGet(ANALYSIS_COUNT_KEY, 0)) || 0) >= 3 && !getDigestPrefs() && !lsGet(DIGEST_DISMISS_KEY, false);
 }
 function dismissDigestNudge() { lsSet(DIGEST_DISMISS_KEY, true); }
@@ -595,12 +603,13 @@ const NAV_ITEMS = [
 function renderChrome(active) {
   const header = document.getElementById('site-header');
   if (header) {
+    const items = NAV_ITEMS.filter(n => n.id !== 'brief' || featureOn('dailyBrief'));
     header.innerHTML = `
       <div class="flex items-center justify-between px-6 py-4 max-w-5xl mx-auto">
         <a href="library.html" title="Your library" class="font-headline italic text-2xl tracking-tight text-on-surface select-none hover:opacity-70 transition-opacity">SACH</a>
         <nav class="hidden md:flex items-center gap-8">
           <a href="onboarding.html" class="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Home</a>
-          ${NAV_ITEMS.map(n => `
+          ${items.map(n => `
             <a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ''}
                class="font-label text-xs uppercase tracking-widest transition-colors ${n.id === active ? 'font-bold text-primary' : 'text-on-surface-variant hover:text-primary'}">${n.label}</a>
           `).join('')}
@@ -617,6 +626,7 @@ function renderChrome(active) {
       </a>`;
     bottom.innerHTML =
       item('onboarding.html', 'home', 'Home', false) +
-      NAV_ITEMS.map(n => item(n.href, n.icon, n.id === 'brief' ? 'Brief' : n.label, n.id === active)).join('');
+      NAV_ITEMS.filter(n => n.id !== 'brief' || featureOn('dailyBrief'))
+        .map(n => item(n.href, n.icon, n.id === 'brief' ? 'Brief' : n.label, n.id === active)).join('');
   }
 }

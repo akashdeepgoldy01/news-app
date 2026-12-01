@@ -552,6 +552,7 @@
 
   // ── Lenses ──────────────────────────────────────────────────────
   function renderLenses() {
+    if (!featureOn('lenses')) { document.getElementById('lens-row').classList.add('hidden'); return; }
     document.getElementById('lens-row').innerHTML =
       `<span class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mr-1.5 whitespace-nowrap">Lens</span>` +
       Object.entries(LENSES).map(([key, l]) => {
@@ -826,7 +827,7 @@ For each side's "sources", list up to 2 articles from your search results that r
   function showSaved(entry) {
     ++analyzeSeq;
     document.getElementById('search-input').value = entry.topic;
-    if (LENSES[entry.lens]) setLens(entry.lens);
+    if (featureOn('lenses') && LENSES[entry.lens]) setLens(entry.lens);
     currentAnalysis = {
       topic: entry.topic, lens: entry.lens, range: entry.range, country: entry.country,
       createdAt: entry.createdAt, mainstream: entry.mainstream, contrarian: entry.contrarian,
@@ -1068,7 +1069,7 @@ Return ONLY this JSON (no markdown, no surrounding text):
   if (params.get('range')) {
     currentRange = normalizeRange({ key: params.get('range'), from: params.get('from'), to: params.get('to') });
   }
-  if (params.get('lens') && LENSES[params.get('lens')]) currentLens = params.get('lens');
+  if (featureOn('lenses') && params.get('lens') && LENSES[params.get('lens')]) currentLens = params.get('lens');
 
   renderChrome('perspectives');
   renderCountryOptions();

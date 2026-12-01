@@ -306,6 +306,9 @@ Return ONLY a JSON array in the same order as the headlines (no markdown):
   }
 
   // ── Boot ──
+  // The Daily Brief is switched off unless config.js enables it.
+  if (!featureOn('dailyBrief')) location.replace('index.html');
+
   renderChrome('brief');
   document.getElementById('dg-date').textContent =
     new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
