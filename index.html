@@ -94,15 +94,10 @@
 </head>
 <body class="bg-surface text-on-surface antialiased">
 
-<!-- ── Header ── -->
-<header class="glass sticky top-0 z-50 shadow-[0_1px_0_rgba(171,179,183,0.2)]">
+<!-- ── Header (rendered by sach.js) ── -->
+<header id="site-header" class="glass sticky top-0 z-50 shadow-[0_1px_0_rgba(171,179,183,0.2)]">
   <div class="flex items-center justify-between px-6 py-4 max-w-5xl mx-auto">
-    <a href="onboarding.html" class="font-headline italic text-2xl tracking-tight text-on-surface select-none hover:opacity-70 transition-opacity">SACH</a>
-    <nav class="hidden md:flex items-center gap-8">
-      <a href="#" class="font-label text-xs font-bold uppercase tracking-widest text-primary">Home</a>
-      <a href="#" class="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Perspectives</a>
-      <a href="#" class="font-label text-xs uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors">Library</a>
-    </nav>
+    <a href="library.html" class="font-headline italic text-2xl tracking-tight text-on-surface select-none">SACH</a>
   </div>
 </header>
 
@@ -112,24 +107,46 @@
   <!-- Hero headline -->
   <section class="pt-8 pb-4 px-6">
     <div class="max-w-3xl mx-auto text-center">
-      <div class="relative inline-block mb-4">
-        <button
-          id="country-btn"
-          type="button"
-          onclick="toggleCountryMenu(event)"
-          class="font-label text-xs font-bold uppercase tracking-[0.3em] text-primary inline-flex items-center gap-1 hover:opacity-70 transition-opacity"
-        >
-          <span id="country-label">India</span>
-          <span id="country-chevron" class="material-symbols-outlined text-[16px] transition-transform">expand_more</span>
-          <span class="mx-1">·</span>
-          Last 48 Hours
-        </button>
+      <div class="inline-flex items-center justify-center flex-wrap gap-y-1 mb-4 font-label text-xs font-bold uppercase tracking-[0.3em] text-primary">
 
-        <!-- Popover (options injected from countries.js) -->
-        <div
-          id="country-menu"
-          class="hidden absolute left-1/2 -translate-x-1/2 top-full mt-2 z-30 bg-surface-container-lowest rounded-xl editorial-shadow py-2 min-w-[180px]"
-        ></div>
+        <!-- Country switcher -->
+        <div class="relative">
+          <button
+            id="country-btn"
+            type="button"
+            onclick="toggleMenu('country', event)"
+            aria-haspopup="true" aria-expanded="false"
+            class="inline-flex items-center gap-1 uppercase tracking-[0.3em] hover:opacity-70 transition-opacity"
+          >
+            <span id="country-label">India</span>
+            <span id="country-chevron" class="material-symbols-outlined text-[16px] transition-transform">expand_more</span>
+          </button>
+          <!-- Popover (options injected from countries.js) -->
+          <div
+            id="country-menu"
+            class="hidden absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full mt-2 z-30 bg-surface-container-lowest rounded-xl editorial-shadow py-2 min-w-[180px] text-left"
+          ></div>
+        </div>
+
+        <span class="mx-2" aria-hidden="true">·</span>
+
+        <!-- Time-range switcher -->
+        <div class="relative">
+          <button
+            id="range-btn"
+            type="button"
+            onclick="toggleMenu('range', event)"
+            aria-haspopup="true" aria-expanded="false"
+            class="inline-flex items-center gap-1 uppercase tracking-[0.3em] hover:opacity-70 transition-opacity"
+          >
+            <span id="range-label">Last 48 Hours</span>
+            <span id="range-chevron" class="material-symbols-outlined text-[16px] transition-transform">expand_more</span>
+          </button>
+          <div
+            id="range-menu"
+            class="hidden absolute right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 top-full mt-2 z-30 bg-surface-container-lowest rounded-xl editorial-shadow py-2 w-[260px] text-left overflow-hidden"
+          ></div>
+        </div>
       </div>
       <h2 class="font-headline text-5xl md:text-7xl leading-[1.05] tracking-tight text-on-surface mb-0">
         Understand the <span class="italic text-primary">Full</span> Story.
@@ -142,7 +159,7 @@
     <div class="max-w-3xl mx-auto text-center">
 
       <!-- Search bar -->
-      <div class="relative max-w-2xl mx-auto mb-5">
+      <div class="relative max-w-2xl mx-auto mb-4">
         <input
           id="search-input"
           type="text"
@@ -161,6 +178,10 @@
         </div>
       </div>
 
+      <!-- Lens chips (rendered from LENSES in sach.js) -->
+      <div id="lens-row" role="radiogroup" aria-label="Analysis lens"
+           class="flex items-center justify-center gap-1 mb-5 overflow-x-auto no-scrollbar px-1"></div>
+
       <!-- Trending pills (expanded) -->
       <div id="trending-section" class="max-w-2xl mx-auto">
 
@@ -176,14 +197,7 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-2 py-1 px-0.5 justify-center" id="trending-pills">
-          <!-- skeletons -->
-          <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
-          <div class="skeleton flex-none h-8 w-44 rounded-full bg-surface-container-high"></div>
-          <div class="skeleton flex-none h-8 w-28 rounded-full bg-surface-container-high"></div>
-          <div class="skeleton flex-none h-8 w-36 rounded-full bg-surface-container-high"></div>
-          <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
-        </div>
+        <div class="flex flex-wrap gap-2 py-1 px-0.5 justify-center" id="trending-pills"></div>
       </div>
 
       <!-- Trending pills (collapsed) -->
@@ -227,10 +241,32 @@
   <section id="results" class="hidden px-6">
     <div class="max-w-5xl mx-auto">
 
-      <!-- Topic label -->
+      <!-- Topic label + actions -->
       <div class="text-center mb-8">
         <p class="font-label text-xs uppercase tracking-widest text-outline mb-1">Perspectives on</p>
         <h3 id="results-topic" class="font-headline italic text-2xl text-on-surface"></h3>
+        <p id="results-meta" class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mt-2"></p>
+        <div id="results-actions" class="hidden mt-4 items-center justify-center gap-1">
+          <button
+            id="save-btn"
+            type="button"
+            onclick="toggleSave()"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant hover:bg-surface-container-high transition-colors"
+          >
+            <span id="save-icon" class="material-symbols-outlined text-[18px]">bookmark</span>
+            <span id="save-text">Save</span>
+          </button>
+          <button
+            id="share-btn"
+            type="button"
+            onclick="shareCurrent()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant hover:bg-surface-container-high transition-colors disabled:opacity-50"
+          >
+            <span class="material-symbols-outlined text-[18px]">ios_share</span>
+            <span id="share-text">Share</span>
+          </button>
+        </div>
       </div>
 
       <!-- Error -->
@@ -254,10 +290,15 @@
       <div class="grid md:grid-cols-2 gap-6 md:gap-8">
 
         <!-- Mainstream card -->
-        <div id="ms-pane" class="bg-surface-container-lowest rounded-2xl p-8 editorial-shadow">
+        <div id="ms-pane" class="bg-surface-container-lowest rounded-2xl p-8 editorial-shadow flex flex-col">
           <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-4">Mainstream Media</p>
           <h4 id="ms-title" class="font-headline text-xl text-on-surface mb-4 leading-snug"></h4>
           <div id="ms-body" class="font-body text-base text-on-surface-variant leading-relaxed"></div>
+
+          <div id="ms-shift" class="hidden mt-6 p-5 rounded-xl bg-surface-container-low">
+            <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mb-2">How the framing shifted</p>
+            <p id="ms-shift-text" class="font-headline italic text-base text-on-surface leading-relaxed"></p>
+          </div>
 
           <div id="ms-refs-section" class="hidden mt-7 pt-6 border-t border-outline-variant/20">
             <button
@@ -274,13 +315,20 @@
               <ul class="space-y-3" id="ms-refs-list"></ul>
             </div>
           </div>
+
+          <div id="ms-fb" class="hidden mt-auto pt-6"></div>
         </div>
 
         <!-- Contrarian card -->
-        <div id="ct-pane" class="bg-surface-container-lowest rounded-2xl p-8 editorial-shadow pane-hidden">
+        <div id="ct-pane" class="bg-surface-container-lowest rounded-2xl p-8 editorial-shadow pane-hidden flex flex-col">
           <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-secondary mb-4">Contrarian View</p>
           <h4 id="ct-title" class="font-headline text-xl text-on-surface mb-4 leading-snug"></h4>
           <div id="ct-body" class="font-body text-base text-on-surface-variant leading-relaxed"></div>
+
+          <div id="ct-shift" class="hidden mt-6 p-5 rounded-xl bg-surface-container-low">
+            <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mb-2">How the framing shifted</p>
+            <p id="ct-shift-text" class="font-headline italic text-base text-on-surface leading-relaxed"></p>
+          </div>
 
           <div id="ct-refs-section" class="hidden mt-7 pt-6 border-t border-outline-variant/20">
             <button
@@ -297,25 +345,30 @@
               <ul class="space-y-3" id="ct-refs-list"></ul>
             </div>
           </div>
+
+          <div id="ct-fb" class="hidden mt-auto pt-6"></div>
         </div>
 
       </div>
+
+      <!-- Daily-brief nudge (after the reader's 3rd analysis) -->
+      <div id="digest-nudge" class="hidden mt-10 max-w-2xl mx-auto bg-surface-container-low rounded-2xl p-6 sm:p-8 text-left">
+        <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-2">The Daily Brief</p>
+        <p class="font-headline text-2xl leading-snug text-on-surface mb-2">Get both sides of three stories, <span class="italic">every morning.</span></p>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed mb-5">You've explored a few stories now. The brief brings three of the day's trending topics to you, each in about a hundred words per side.</p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openDigestModal(onDigestSaved)" class="px-5 py-2.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-90 transition-opacity">Get the daily brief</button>
+          <button type="button" onclick="hideDigestNudge(true)" class="px-4 py-2.5 font-label text-[11px] font-bold uppercase tracking-[0.2em] text-on-surface-variant hover:text-on-surface transition-colors">Not now</button>
+        </div>
+      </div>
+
     </div>
   </section>
 
 </main>
 
-<!-- ── Bottom nav (mobile only) ── -->
-<nav class="md:hidden glass fixed bottom-0 left-0 w-full flex justify-around items-center py-3 shadow-[0_-1px_0_rgba(171,179,183,0.2)]">
-  <a href="onboarding.html" class="flex flex-col items-center gap-0.5 text-on-surface-variant opacity-60 hover:opacity-100 active:scale-90 transition-all duration-150">
-    <span class="material-symbols-outlined text-[26px]">home</span>
-    <span class="font-label text-[10px] uppercase tracking-widest font-semibold">Home</span>
-  </a>
-  <button class="flex flex-col items-center gap-0.5 text-primary active:scale-90 transition-transform duration-150">
-    <span class="material-symbols-outlined text-[26px]">visibility</span>
-    <span class="font-label text-[10px] uppercase tracking-widest font-semibold">Perspectives</span>
-  </button>
-</nav>
+<!-- ── Bottom nav (mobile only, rendered by sach.js) ── -->
+<nav id="bottom-nav" class="md:hidden glass fixed bottom-0 left-0 w-full flex justify-around items-center py-3 shadow-[0_-1px_0_rgba(171,179,183,0.2)] z-40"></nav>
 
 <!-- Truth Meter™ (xl+ decoration) -->
 <div class="fixed bottom-12 right-12 hidden xl:flex flex-col items-end gap-2 opacity-40 select-none pointer-events-none">
@@ -330,7 +383,17 @@
 <script src="config.js"></script>
 <script src="cache.js"></script>
 <script src="countries.js"></script>
+<script src="sach.js"></script>
+<script src="share.js"></script>
 <script>
+  // ── State ───────────────────────────────────────────────────────
+  let currentCountry  = getCountry();
+  let currentRange    = getRange();
+  let currentLens     = 'default';
+  let currentAnalysis = null;   // the analysis on screen (see sach.js for shape)
+  let analyzeSeq      = 0;      // ignores stale responses if a newer analysis starts
+  let trendingSeq     = 0;
+
   // ── Tab switching (mobile) ──────────────────────────────────────
   function switchTab(tab) {
     const msPane  = document.getElementById('ms-pane');
@@ -352,217 +415,43 @@
   }
 
   function setChip(el, active) {
-    el.classList.toggle('bg-secondary-container',   active);
+    el.classList.toggle('bg-secondary-container',      active);
     el.classList.toggle('text-on-secondary-container', active);
-    el.classList.toggle('bg-surface-container-high', !active);
-    el.classList.toggle('text-on-surface-variant',   !active);
+    el.classList.toggle('bg-surface-container-high',  !active);
+    el.classList.toggle('text-on-surface-variant',    !active);
   }
 
-  // ── Claude API helper ───────────────────────────────────────────
-  async function callClaude(prompt, maxTokens, tools = null) {
-    const body = {
-      model: 'claude-sonnet-4-6',
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }]
-    };
-    if (tools) body.tools = tools;
+  // ── Popovers (country + range) ──────────────────────────────────
+  function toggleMenu(name, evt) {
+    if (evt) evt.stopPropagation();
+    const other = name === 'country' ? 'range' : 'country';
+    closeMenu(other);
+    const menu = document.getElementById(`${name}-menu`);
+    const open = menu.classList.toggle('hidden') === false;
+    document.getElementById(`${name}-chevron`).style.transform = open ? 'rotate(180deg)' : '';
+    document.getElementById(`${name}-btn`).setAttribute('aria-expanded', String(open));
+  }
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': CONFIG.apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify(body)
+  function closeMenu(name) {
+    document.getElementById(`${name}-menu`).classList.add('hidden');
+    document.getElementById(`${name}-chevron`).style.transform = '';
+    document.getElementById(`${name}-btn`).setAttribute('aria-expanded', 'false');
+  }
+
+  // Dismiss popovers when clicking outside / pressing Escape
+  document.addEventListener('click', e => {
+    ['country', 'range'].forEach(name => {
+      const menu = document.getElementById(`${name}-menu`);
+      const btn  = document.getElementById(`${name}-btn`);
+      if (menu.classList.contains('hidden')) return;
+      if (!menu.contains(e.target) && !btn.contains(e.target)) closeMenu(name);
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `API error ${res.status}`);
-    }
-    const data = await res.json();
-    // Pick last text block (after any tool use)
-    const textBlocks = (data.content || []).filter(b => b.type === 'text');
-    if (!textBlocks.length) throw new Error('No text response from Claude');
-    return textBlocks[textBlocks.length - 1].text.trim();
-  }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeMenu('country'); closeMenu('range'); }
+  });
 
-  // ── Reference rendering helpers ─────────────────────────────────
-  function isWithinDays(dateStr, days) {
-    if (!dateStr) return false;
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return false;
-    const diffDays = (Date.now() - d.getTime()) / 86400000;
-    return diffDays >= -1 && diffDays <= days;
-  }
-
-  function fmtDate(dateStr) {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
-  function escapeHtml(s) {
-    return String(s ?? '').replace(/[&<>]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;' }[c]));
-  }
-
-  function escapeAttr(s) {
-    return String(s ?? '').replace(/"/g, '&quot;');
-  }
-
-  // ── References cache (CACHE_SEED + localStorage) ────────────────
-  const LS_KEY = 'refsCache';
-
-  function readCache() {
-    let local = {};
-    try { local = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch {}
-    return { ...(typeof CACHE_SEED !== 'undefined' ? CACHE_SEED : {}), ...local };
-  }
-
-  function writeCache(key, value) {
-    try {
-      const local = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-      local[key] = value;
-      localStorage.setItem(LS_KEY, JSON.stringify(local));
-    } catch {}
-  }
-
-  function cacheKey(topic, perspective) {
-    return `${topic.toLowerCase().trim()}|${perspective}`;
-  }
-
-  // ── Render refs into a card (does NOT fetch) ────────────────────
-  function showRefs(perspective, refs) {
-    const btn     = document.getElementById(`${perspective}-refs-btn`);
-    const btnText = document.getElementById(`${perspective}-refs-btn-text`);
-    const content = document.getElementById(`${perspective}-refs-content`);
-    const list    = document.getElementById(`${perspective}-refs-list`);
-
-    const valid = (Array.isArray(refs) ? refs : []).filter(r =>
-      r && r.url && r.title && isWithinDays(r.date, 7)
-    );
-
-    if (!valid.length) {
-      btn.disabled = true;
-      btnText.textContent = 'No recent sources found';
-      return;
-    }
-
-    list.innerHTML = valid.map(r => `
-      <li>
-        <a href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer" class="block group">
-          <span class="font-body text-sm text-on-surface group-hover:text-primary underline decoration-outline-variant/40 underline-offset-2 transition-colors leading-snug">${escapeHtml(r.title)}</span>
-          <span class="block font-label text-[11px] text-outline mt-1">${escapeHtml(r.source || 'Source')} · ${fmtDate(r.date)}</span>
-        </a>
-      </li>
-    `).join('');
-
-    btn.classList.add('hidden');
-    content.classList.remove('hidden');
-  }
-
-  // ── Fetch sources for one perspective (with cache + web_search) ─
-  async function loadSources(perspective) {
-    const topic = document.getElementById('search-input').value.trim();
-    if (!topic) return;
-
-    const btn     = document.getElementById(`${perspective}-refs-btn`);
-    const btnText = document.getElementById(`${perspective}-refs-btn-text`);
-
-    // Cache hit → instant render, no API call
-    const key   = cacheKey(topic, perspective);
-    const cache = readCache();
-    if (Array.isArray(cache[key])) {
-      showRefs(perspective, cache[key]);
-      return;
-    }
-
-    // Loading state
-    btn.disabled = true;
-    btnText.textContent = 'Loading sources…';
-
-    const persDesc = perspective === 'ms'
-      ? 'mainstream media coverage'
-      : 'contrarian or dissenting perspectives';
-
-    const today  = new Date().toISOString().split('T')[0];
-    const cutoff = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
-
-    const prompt = `Today is ${today}. Find up to 2 real recent articles representing ${persDesc} on the topic: "${topic}".
-
-Use web_search to find them. STRICT RULES:
-- Only include articles published between ${cutoff} and ${today}
-- Skip anything older than 7 days
-- Prefer fewer real references over padded fakes
-- Return MAX 2 references
-
-Return ONLY this JSON (no markdown, no surrounding text):
-{
-  "references": [
-    { "title": "Article headline", "url": "https://...", "source": "Outlet name", "date": "YYYY-MM-DD" }
-  ]
-}`;
-
-    try {
-      const raw = await callClaude(prompt, 1500, [{
-        type: 'web_search_20250305',
-        name: 'web_search',
-        max_uses: 2
-      }]);
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
-      const refs = (parsed.references || [])
-        .filter(r => r && r.url && r.title && isWithinDays(r.date, 7))
-        .slice(0, 2);
-
-      writeCache(key, refs);
-      showRefs(perspective, refs);
-    } catch (err) {
-      btn.disabled = false;
-      btnText.textContent = 'Couldn\u2019t load sources — try again';
-    }
-  }
-
-  // ── Trending pills ──────────────────────────────────────────────
-  // Pulls India headlines from Google News RSS across multiple topic sections
-  // (top, nation, world, business, sports) so the pool has built-in topic
-  // diversity even on days dominated by one big story. rss2json.com is a free
-  // RSS-to-JSON proxy (the `count` parameter needs a paid key, so we rely on
-  // the default 10 items per feed = ~50 headlines pooled). Claude then picks
-  // 5 topically distinct ones from the merged pool (~$0.001 per page load).
-  // ── Country state (COUNTRIES defined in countries.js) ───────────
-  const COUNTRY_LS_KEY  = 'trendingCountry';
-  const DEFAULT_COUNTRY = Object.keys(COUNTRIES)[0];
-  let currentCountry = (() => {
-    try {
-      const saved = localStorage.getItem(COUNTRY_LS_KEY);
-      if (COUNTRIES[saved]) return saved;
-    } catch {}
-    return DEFAULT_COUNTRY;
-  })();
-
-  function buildFeedUrls(countryCode) {
-    const c = COUNTRIES[countryCode];
-    const qs = `hl=${c.lang}&gl=${c.locale}&ceid=${c.locale}:en`;
-    return [
-      `https://news.google.com/rss?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/NATION?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/WORLD?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/BUSINESS?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/SPORTS?${qs}`,
-    ];
-  }
-
-  // Skeleton placeholders used both on initial load and when switching country
-  const TRENDING_SKELETONS = `
-    <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
-    <div class="skeleton flex-none h-8 w-44 rounded-full bg-surface-container-high"></div>
-    <div class="skeleton flex-none h-8 w-28 rounded-full bg-surface-container-high"></div>
-    <div class="skeleton flex-none h-8 w-36 rounded-full bg-surface-container-high"></div>
-    <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
-  `;
-
-  // Builds the popover options from COUNTRIES (called once at boot).
+  // ── Country ─────────────────────────────────────────────────────
   function renderCountryOptions() {
     document.getElementById('country-menu').innerHTML = Object.entries(COUNTRIES)
       .map(([code, c]) => `
@@ -571,11 +460,10 @@ Return ONLY this JSON (no markdown, no surrounding text):
           data-country="${code}"
           onclick="setCountry('${code}')"
           class="country-opt w-full text-left px-5 py-2.5 font-label text-xs font-bold uppercase tracking-[0.2em] hover:bg-surface-container-low transition-colors"
-        >${c.label}</button>
+        >${escapeHtml(c.label)}</button>
       `).join('');
   }
 
-  // Updates label + active-option styling (called on boot and on country change).
   function renderCountryUI() {
     document.getElementById('country-label').textContent = COUNTRIES[currentCountry].label;
     document.querySelectorAll('.country-opt').forEach(el => {
@@ -585,106 +473,138 @@ Return ONLY this JSON (no markdown, no surrounding text):
     });
   }
 
-  function toggleCountryMenu(evt) {
-    if (evt) evt.stopPropagation();
-    const menu    = document.getElementById('country-menu');
-    const chevron = document.getElementById('country-chevron');
-    const open    = menu.classList.toggle('hidden') === false;
-    chevron.style.transform = open ? 'rotate(180deg)' : '';
-  }
-
-  function closeCountryMenu() {
-    document.getElementById('country-menu').classList.add('hidden');
-    document.getElementById('country-chevron').style.transform = '';
-  }
-
   async function setCountry(code) {
     if (!COUNTRIES[code]) return;
-    closeCountryMenu();
+    closeMenu('country');
     if (code === currentCountry) return;
     currentCountry = code;
-    try { localStorage.setItem(COUNTRY_LS_KEY, code); } catch {}
+    saveCountry(code);
     renderCountryUI();
-    // Re-load pills for the new country
-    document.getElementById('trending-pills').innerHTML = TRENDING_SKELETONS;
     await loadTrending();
   }
 
-  // Dismiss popover when clicking outside
-  document.addEventListener('click', e => {
-    const menu = document.getElementById('country-menu');
-    const btn  = document.getElementById('country-btn');
-    if (!menu || !btn || menu.classList.contains('hidden')) return;
-    if (!menu.contains(e.target) && !btn.contains(e.target)) closeCountryMenu();
-  });
-
-  async function fetchFeed(rssUrl) {
-    const apiUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rssUrl);
-    const res  = await fetch(apiUrl);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
-    return data.items
-      .map(it => (it.title || '').trim())
-      .map(t => t.replace(/\s+-\s+[^-]+$/, '').trim())
-      .filter(t => t.length > 0);
+  // ── Time range ──────────────────────────────────────────────────
+  function renderRangeOptions() {
+    const today = isoDate(new Date());
+    const dateCls = 'w-full rounded-lg border-0 bg-surface-container-highest font-body text-sm normal-case tracking-normal px-3 py-2 focus:ring-2 focus:ring-primary/20';
+    document.getElementById('range-menu').innerHTML =
+      Object.entries(RANGES).map(([key, r]) => `
+        <button
+          type="button"
+          data-range="${key}"
+          onclick="setRange({ key: '${key}' })"
+          class="range-opt w-full text-left px-5 py-2.5 font-label text-xs font-bold uppercase tracking-[0.2em] hover:bg-surface-container-low transition-colors"
+        >${r.label}</button>
+      `).join('') + `
+      <div data-range="custom" class="range-opt px-5 pt-4 pb-4 mt-2 bg-surface-container-low">
+        <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] mb-3">Custom range</p>
+        <label class="block mb-2">
+          <span class="block font-label text-[10px] uppercase tracking-[0.2em] text-outline mb-1">From</span>
+          <input id="range-from" type="date" max="${today}" class="${dateCls}">
+        </label>
+        <label class="block mb-3">
+          <span class="block font-label text-[10px] uppercase tracking-[0.2em] text-outline mb-1">To</span>
+          <input id="range-to" type="date" max="${today}" class="${dateCls}">
+        </label>
+        <p id="range-error" class="hidden font-body text-xs normal-case tracking-normal mb-2" style="color:#9e3f4e"></p>
+        <button type="button" onclick="applyCustomRange()"
+          class="w-full px-4 py-2 rounded-md bg-primary text-on-primary font-label text-[10px] font-bold uppercase tracking-[0.2em] hover:opacity-90 transition-opacity">Apply</button>
+      </div>`;
   }
 
-  async function loadTrending() {
-    try {
-      const lists = await Promise.all(buildFeedUrls(currentCountry).map(fetchFeed));
-      // Merge with dedupe (exact-match) so we don't send obvious repeats to Claude
-      const seen = new Set();
-      const pool = [];
-      for (const list of lists) {
-        for (const h of list) {
-          if (!seen.has(h)) { seen.add(h); pool.push(h); }
-        }
-      }
-      if (pool.length < 5) throw new Error('Not enough items across feeds');
-
-      const topics = await pickDistinctHeadlines(pool);
-      renderPills(topics);
-    } catch (err) {
-      document.getElementById('trending-pills').innerHTML =
-        '<span class="font-label text-xs text-outline">Could not load trending topics.</span>';
+  function renderRangeUI() {
+    const win = rangeWindow(currentRange);
+    document.getElementById('range-label').textContent = win.label;
+    document.querySelectorAll('.range-opt').forEach(el => {
+      const active = el.dataset.range === currentRange.key;
+      el.classList.toggle('text-primary', active);
+      el.classList.toggle('text-on-surface-variant', !active);
+    });
+    if (currentRange.key === 'custom') {
+      document.getElementById('range-from').value = currentRange.from;
+      document.getElementById('range-to').value   = currentRange.to;
     }
   }
 
-  // Ask Claude to pick 5 topically distinct headlines from the full RSS list.
-  // Returns indices so Claude doesn't modify the originals. Falls back to the
-  // first 5 headlines if the model call or parsing fails.
-  async function pickDistinctHeadlines(headlines) {
-    const listed = headlines.map((h, i) => `${i + 1}. ${h}`).join('\n');
-    const country = COUNTRIES[currentCountry].label;
-    const prompt = `Below are ${headlines.length} news headlines from ${country}'s Google News feed, listed by rank.
+  async function setRange(r, { persist = true } = {}) {
+    closeMenu('range');
+    const next = normalizeRange(r);
+    if (JSON.stringify(next) === JSON.stringify(currentRange)) return;
+    currentRange = next;
+    if (persist) saveRange(next);
+    renderRangeUI();
+    await loadTrending();
+  }
 
-Pick exactly 5 headlines that represent DISTINCT topics. No two picks should cover the same story, event, or narrow subject. Favor topical variety across politics, economy, sports, society, world news, and technology.
+  function applyCustomRange() {
+    const from  = document.getElementById('range-from').value;
+    const to    = document.getElementById('range-to').value;
+    const err   = document.getElementById('range-error');
+    const today = isoDate(new Date());
+    let msg = '';
+    if (!from || !to)       msg = 'Pick both dates.';
+    else if (from > to)     msg = '"From" must be on or before "To".';
+    else if (to > today)    msg = 'Dates can’t be in the future.';
+    if (msg) { err.textContent = msg; err.classList.remove('hidden'); return; }
+    err.classList.add('hidden');
+    setRange({ key: 'custom', from, to });
+  }
 
-Return ONLY a JSON array of 5 integers (headline numbers, 1-${headlines.length}) in order of priority. No explanation, no markdown.
+  // ── Lenses ──────────────────────────────────────────────────────
+  function renderLenses() {
+    document.getElementById('lens-row').innerHTML =
+      `<span class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mr-1.5 whitespace-nowrap">Lens</span>` +
+      Object.entries(LENSES).map(([key, l]) => {
+        const on = key === currentLens;
+        return `
+          <button
+            type="button"
+            role="radio"
+            aria-checked="${on}"
+            onclick="setLens('${key}')"
+            title="${escapeAttr(l.focus || 'No particular lens')}"
+            class="flex-none px-3 py-1.5 rounded-full font-label text-[10px] font-bold uppercase tracking-[0.15em] whitespace-nowrap transition-colors ${on
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface-variant hover:bg-surface-container-high'}"
+          >${l.label}</button>`;
+      }).join('');
+  }
 
-Headlines:
-${listed}
+  function setLens(key) {
+    if (!LENSES[key]) return;
+    currentLens = key;
+    renderLenses();
+  }
 
-Output format: [3, 8, 15, 22, 31]`;
+  // ── Trending pills ──────────────────────────────────────────────
+  const TRENDING_SKELETONS = `
+    <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
+    <div class="skeleton flex-none h-8 w-44 rounded-full bg-surface-container-high"></div>
+    <div class="skeleton flex-none h-8 w-28 rounded-full bg-surface-container-high"></div>
+    <div class="skeleton flex-none h-8 w-36 rounded-full bg-surface-container-high"></div>
+    <div class="skeleton flex-none h-8 w-32 rounded-full bg-surface-container-high"></div>
+  `;
 
+  async function loadTrending() {
+    const seq = ++trendingSeq;
+    const pills = document.getElementById('trending-pills');
+    pills.innerHTML = TRENDING_SKELETONS;
     try {
-      const raw   = await callClaude(prompt, 150);
-      const match = raw.match(/\[[\d,\s]+\]/);
-      if (!match) throw new Error('No indices array in response');
-      const picked = JSON.parse(match[0])
-        .map(i => headlines[i - 1])
-        .filter(h => typeof h === 'string' && h.length > 0);
-      return picked.length >= 5 ? picked.slice(0, 5) : headlines.slice(0, 5);
-    } catch {
-      return headlines.slice(0, 5);
+      const pool = await loadHeadlinePool(currentCountry, rangeWindow(currentRange));
+      if (pool.length < 5) throw new Error('Not enough items across feeds');
+      const topics = await pickDistinctHeadlines(pool, 5, COUNTRIES[currentCountry].label);
+      if (seq === trendingSeq) renderPills(topics);
+    } catch (err) {
+      if (seq === trendingSeq) {
+        pills.innerHTML = '<span class="font-label text-xs text-outline">Could not load trending topics.</span>';
+      }
     }
   }
 
   function renderPills(topics) {
     document.getElementById('trending-pills').innerHTML = topics.map((t, i) => {
       // Headlines from Google News can be long; truncate display, keep full text as data-topic
-      const display = t.length > 55 ? t.slice(0, 52).trim() + '\u2026' : t;
+      const display = t.length > 55 ? t.slice(0, 52).trim() + '…' : t;
       return `
         <button
           onclick="selectTrending(this.dataset.topic)"
@@ -718,100 +638,386 @@ Output format: [3, 8, 15, 22, 31]`;
     document.getElementById('trending-collapsed').classList.add('hidden');
   }
 
-  // ── Analyze ─────────────────────────────────────────────────────
-  async function analyze() {
-    const topic = document.getElementById('search-input').value.trim();
-    if (!topic) return;
+  // ── Results rendering ───────────────────────────────────────────
+  const SKELETON_LINES = `
+    <div class="space-y-3 skeleton">
+      <div class="h-4 w-3/4 bg-surface-container rounded-lg"></div>
+      <div class="h-3 w-full bg-surface-container-low rounded-lg"></div>
+      <div class="h-3 w-full bg-surface-container-low rounded-lg"></div>
+      <div class="h-3 w-4/5 bg-surface-container-low rounded-lg"></div>
+    </div>`;
 
-    const btn       = document.getElementById('analyze-btn');
-    const icon      = document.getElementById('analyze-icon');
-    const widget    = document.getElementById('widget');
-    const results   = document.getElementById('results');
-    const errorMsg  = document.getElementById('error-msg');
-
-    // Collapse trending + make search sticky
+  // Show the results section in a clean, loading-ready state.
+  function prepareResults(topic, meta) {
     collapseTrending();
     document.getElementById('search-wrap').classList.add('search-sticky');
-
-    // Loading state
-    btn.disabled  = true;
-    icon.textContent = 'hourglass_empty';
-    errorMsg.classList.add('hidden');
-
-    // Show results section, hide widget
-    widget.classList.add('hidden');
-    results.classList.remove('hidden');
-
-    // Topic label
+    document.getElementById('widget').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('error-msg').classList.add('hidden');
     document.getElementById('results-topic').textContent = topic;
+    document.getElementById('results-meta').textContent  = meta;
+    setActionsVisible(false);
+    hideDigestNudge(false);
 
-    // Skeleton content
-    const skeletonLines = `
-      <div class="space-y-3 skeleton">
-        <div class="h-4 w-3/4 bg-surface-container rounded-lg"></div>
-        <div class="h-3 w-full bg-surface-container-low rounded-lg"></div>
-        <div class="h-3 w-full bg-surface-container-low rounded-lg"></div>
-        <div class="h-3 w-4/5 bg-surface-container-low rounded-lg"></div>
-      </div>`;
-    document.getElementById('ms-title').textContent = '';
-    document.getElementById('ct-title').textContent = '';
-    document.getElementById('ms-body').innerHTML = skeletonLines;
-    document.getElementById('ct-body').innerHTML = skeletonLines;
-
-    // Reset See Sources sections (hidden until perspectives load)
     ['ms', 'ct'].forEach(p => {
+      document.getElementById(`${p}-title`).textContent = '';
+      document.getElementById(`${p}-body`).innerHTML = SKELETON_LINES;
+      document.getElementById(`${p}-shift`).classList.add('hidden');
       document.getElementById(`${p}-refs-section`).classList.add('hidden');
       document.getElementById(`${p}-refs-content`).classList.add('hidden');
-      const btn  = document.getElementById(`${p}-refs-btn`);
-      const text = document.getElementById(`${p}-refs-btn-text`);
+      document.getElementById(`${p}-fb`).classList.add('hidden');
+      const btn = document.getElementById(`${p}-refs-btn`);
       btn.classList.remove('hidden');
       btn.disabled = false;
-      text.textContent = 'See Sources';
+      document.getElementById(`${p}-refs-btn-text`).textContent = 'See Sources';
     });
 
-    // Reset to mainstream tab on mobile
     switchTab('ms');
+  }
 
-    // Scroll to results
-    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Fill both cards from an analysis object (fresh or from the library).
+  function renderAnalysis(a) {
+    const sides = { ms: a.mainstream, ct: a.contrarian };
+    Object.entries(sides).forEach(([p, side]) => {
+      document.getElementById(`${p}-title`).textContent = side.title || '';
+      document.getElementById(`${p}-body`).textContent  = side.summary || '';
+      const shiftEl = document.getElementById(`${p}-shift`);
+      if (side.shift) {
+        document.getElementById(`${p}-shift-text`).textContent = side.shift;
+        shiftEl.classList.remove('hidden');
+      } else {
+        shiftEl.classList.add('hidden');
+      }
+      document.getElementById(`${p}-refs-section`).classList.remove('hidden');
+      // Stored refs were validated when fetched; show them as-is.
+      if (Array.isArray(a.refs?.[p])) showRefs(p, a.refs[p], null);
+      renderFeedback(p);
+    });
+    setActionsVisible(true);
+    renderSaveState();
+  }
 
-    const prompt = `You are a media analyst. For the topic: "${topic}"
+  function setActionsVisible(on) {
+    const el = document.getElementById('results-actions');
+    el.classList.toggle('hidden', !on);
+    el.classList.toggle('flex', on);
+  }
 
+  // ── Analyze ─────────────────────────────────────────────────────
+  function buildAnalysisPrompt(topic, lens, win, countryLabel) {
+    const fromStr = fmtDate(win.from);
+    const toStr   = fmtDate(win.to);
+    const withShift = win.custom || win.days >= 7;
+
+    const lensBlock = lens !== 'default' ? `
+LENS: Analyze both perspectives strictly through a ${LENSES[lens].label.toLowerCase()} lens, focused on ${LENSES[lens].focus}. Both the mainstream and the contrarian view should be ${LENSES[lens].label.toLowerCase()} arguments, not general ones.
+` : '';
+
+    const shiftField = (side) => withShift ? `,
+    "shift": "1-2 sentences on how the ${side} framing changed between ${fromStr} and ${toStr}. If it held steady, say so and why."` : '';
+
+    return `You are a media analyst. For the topic: "${topic}"
+
+TIME WINDOW: Consider coverage published between ${fromStr} and ${toStr} (${win.label.toLowerCase()}). The reader follows news from ${countryLabel}.
+${lensBlock}
 Provide two distinct perspectives in this exact JSON format (no markdown, just raw JSON):
 {
   "mainstream": {
     "title": "A short headline capturing the mainstream media angle (10 words max)",
-    "summary": "3-4 sentences describing how mainstream media typically frames this topic. What narratives, sources, and framings dominate? Be specific and concrete."
+    "summary": "3-4 sentences describing how mainstream media typically frames this topic. What narratives, sources, and framings dominate? Be specific and concrete."${shiftField('mainstream')}
   },
   "contrarian": {
     "title": "A short headline capturing the contrarian or dissenting angle (10 words max)",
-    "summary": "3-4 sentences describing the contrarian or heterodox perspective \u2014 what mainstream coverage underplays, ignores, or gets wrong. Be specific and concrete."
+    "summary": "3-4 sentences describing the contrarian or heterodox perspective — what mainstream coverage underplays, ignores, or gets wrong. Be specific and concrete."${shiftField('contrarian')}
   }
 }`;
+  }
+
+  async function analyze() {
+    const topic = document.getElementById('search-input').value.trim();
+    if (!topic) return;
+    const seq = ++analyzeSeq;
+
+    const btn  = document.getElementById('analyze-btn');
+    const icon = document.getElementById('analyze-icon');
+    const win  = rangeWindow(currentRange);
+
+    const analysis = {
+      topic,
+      lens:    currentLens,
+      range:   { ...currentRange, label: win.label },
+      country: currentCountry,
+      createdAt: new Date().toISOString(),
+      refs: { ms: null, ct: null },
+    };
+    currentAnalysis = null;
+
+    prepareResults(topic, analysisMeta(analysis));
+    btn.disabled = true;
+    icon.textContent = 'hourglass_empty';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const prompt = buildAnalysisPrompt(topic, currentLens, win, COUNTRIES[currentCountry].label);
+    const withShift = win.custom || win.days >= 7;
 
     try {
-      const raw    = await callClaude(prompt, 800);
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+      const raw    = await callClaude(prompt, withShift ? 1100 : 800);
+      const parsed = extractJson(raw);
+      if (seq !== analyzeSeq) return;
+      if (!parsed.mainstream?.summary || !parsed.contrarian?.summary) throw new Error('Unexpected response format');
 
-      document.getElementById('ms-title').textContent = parsed.mainstream.title;
-      document.getElementById('ms-body').textContent  = parsed.mainstream.summary;
-      document.getElementById('ct-title').textContent = parsed.contrarian.title;
-      document.getElementById('ct-body').textContent  = parsed.contrarian.summary;
+      const side = s => ({ title: s.title || '', summary: s.summary || '', ...(withShift && s.shift ? { shift: s.shift } : {}) });
+      analysis.mainstream = side(parsed.mainstream);
+      analysis.contrarian = side(parsed.contrarian);
+      currentAnalysis = analysis;
+      renderAnalysis(analysis);
 
-      // Reveal See Sources buttons (refs load on click)
-      document.getElementById('ms-refs-section').classList.remove('hidden');
-      document.getElementById('ct-refs-section').classList.remove('hidden');
+      bumpAnalysisCount();
+      if (shouldNudgeDigest()) showDigestNudge();
     } catch (err) {
+      if (seq !== analyzeSeq) return;
+      const errorMsg = document.getElementById('error-msg');
       errorMsg.textContent = 'Something went wrong: ' + err.message;
       errorMsg.classList.remove('hidden');
-      ['ms-title','ct-title','ms-body','ct-body'].forEach(id => {
+      ['ms-title', 'ct-title', 'ms-body', 'ct-body'].forEach(id => {
         document.getElementById(id).textContent = '';
       });
     } finally {
-      btn.disabled     = false;
-      icon.textContent = 'arrow_forward';
+      if (seq === analyzeSeq) {
+        btn.disabled = false;
+        icon.textContent = 'arrow_forward';
+      }
     }
+  }
+
+  // Reopen a saved analysis exactly as it was — no API call.
+  function showSaved(entry) {
+    ++analyzeSeq;
+    document.getElementById('search-input').value = entry.topic;
+    if (LENSES[entry.lens]) setLens(entry.lens);
+    currentAnalysis = {
+      topic: entry.topic, lens: entry.lens, range: entry.range, country: entry.country,
+      createdAt: entry.createdAt, mainstream: entry.mainstream, contrarian: entry.contrarian,
+      refs: entry.refs || { ms: null, ct: null },
+    };
+    const meta = analysisMeta(currentAnalysis);
+    prepareResults(entry.topic, meta + (entry.createdAt ? ` · Analyzed ${fmtDate(entry.createdAt)}` : ''));
+    renderAnalysis(currentAnalysis);
+  }
+
+  // ── Sources ─────────────────────────────────────────────────────
+  // Window used to search / validate sources for an analysis.
+  function refsWindowFor(a) {
+    return sourceWindow(a.range || DEFAULT_RANGE);
+  }
+
+  // Render refs into a card (does NOT fetch)
+  function showRefs(perspective, refs, win) {
+    const btn     = document.getElementById(`${perspective}-refs-btn`);
+    const btnText = document.getElementById(`${perspective}-refs-btn-text`);
+    const content = document.getElementById(`${perspective}-refs-content`);
+    const list    = document.getElementById(`${perspective}-refs-list`);
+
+    // Saved analyses keep the sources they had when saved.
+    const valid = (Array.isArray(refs) ? refs : []).filter(r =>
+      r && r.url && r.title && (!win || isWithinWindow(r.date, win))
+    );
+
+    if (!valid.length) {
+      btn.classList.remove('hidden');
+      btn.disabled = true;
+      btnText.textContent = 'No sources found in this window';
+      content.classList.add('hidden');
+      return;
+    }
+
+    list.innerHTML = valid.map(r => `
+      <li>
+        <a href="${escapeAttr(r.url)}" target="_blank" rel="noopener noreferrer" class="block group">
+          <span class="font-body text-sm text-on-surface group-hover:text-primary underline decoration-outline-variant/40 underline-offset-2 transition-colors leading-snug">${escapeHtml(r.title)}</span>
+          <span class="block font-label text-[11px] text-outline mt-1">${escapeHtml(r.source || 'Source')} · ${fmtDate(r.date)}</span>
+        </a>
+      </li>
+    `).join('');
+
+    btn.classList.add('hidden');
+    content.classList.remove('hidden');
+  }
+
+  async function loadSources(perspective) {
+    const a = currentAnalysis;
+    if (!a) return;
+    const topic = a.topic;
+    const win   = refsWindowFor(a);
+
+    const btn     = document.getElementById(`${perspective}-refs-btn`);
+    const btnText = document.getElementById(`${perspective}-refs-btn-text`);
+
+    const finish = refs => {
+      a.refs[perspective] = refs;
+      libraryUpdate(a);
+      if (a === currentAnalysis) showRefs(perspective, refs, win);
+    };
+
+    // Cache hit → instant render, no API call
+    const key   = refsCacheKey(topic, perspective, win);
+    const cache = readRefsCache();
+    if (Array.isArray(cache[key])) { finish(cache[key]); return; }
+
+    btn.disabled = true;
+    btnText.textContent = 'Loading sources…';
+
+    const persDesc = perspective === 'ms'
+      ? 'mainstream media coverage'
+      : 'contrarian or dissenting perspectives';
+    const fromIso = isoDate(win.from);
+    const toIso   = isoDate(win.to);
+
+    const prompt = `Today is ${isoDate(new Date())}. Find up to 2 real articles representing ${persDesc} on the topic: "${topic}".
+
+Use web_search to find them. STRICT RULES:
+- Only include articles published between ${fromIso} and ${toIso}
+- Skip anything outside that window
+- Prefer fewer real references over padded fakes
+- Return MAX 2 references
+
+Return ONLY this JSON (no markdown, no surrounding text):
+{
+  "references": [
+    { "title": "Article headline", "url": "https://...", "source": "Outlet name", "date": "YYYY-MM-DD" }
+  ]
+}`;
+
+    try {
+      const raw = await callClaude(prompt, 1500, [{
+        type: 'web_search_20250305',
+        name: 'web_search',
+        max_uses: 2,
+      }]);
+      const parsed = extractJson(raw);
+      const refs = (parsed.references || [])
+        .filter(r => r && r.url && r.title && isWithinWindow(r.date, win))
+        .slice(0, 2);
+
+      writeRefsCache(key, refs);
+      finish(refs);
+    } catch (err) {
+      if (a !== currentAnalysis) return;
+      btn.disabled = false;
+      btnText.textContent = 'Couldn’t load sources — try again';
+    }
+  }
+
+  // ── Library (bookmarks) ─────────────────────────────────────────
+  function renderSaveState() {
+    const saved = !!(currentAnalysis && libraryFind(currentAnalysis));
+    const btn  = document.getElementById('save-btn');
+    const icon = document.getElementById('save-icon');
+    btn.setAttribute('aria-pressed', String(saved));
+    icon.style.fontVariationSettings = `'FILL' ${saved ? 1 : 0}, 'wght' 400, 'GRAD' 0, 'opsz' 24`;
+    document.getElementById('save-text').textContent = saved ? 'Saved' : 'Save';
+    btn.classList.toggle('text-primary', saved);
+    btn.classList.toggle('text-on-surface-variant', !saved);
+  }
+
+  function toggleSave() {
+    if (!currentAnalysis) return;
+    const existing = libraryFind(currentAnalysis);
+    if (existing) {
+      libraryRemove(existing.id);
+      toast('Removed from your library');
+    } else {
+      librarySave(currentAnalysis);
+      toast('Saved to your library');
+    }
+    renderSaveState();
+  }
+
+  // ── Share card ──────────────────────────────────────────────────
+  async function shareCurrent() {
+    if (!currentAnalysis) return;
+    const btn  = document.getElementById('share-btn');
+    const text = document.getElementById('share-text');
+    btn.disabled = true;
+    text.textContent = 'Preparing…';
+    try {
+      const result = await shareAnalysisCard(currentAnalysis);
+      if (result === 'downloaded+copied') toast('Image downloaded · link copied');
+      else if (result === 'downloaded')   toast('Image downloaded');
+    } catch {
+      toast('Couldn’t create the share image');
+    } finally {
+      btn.disabled = false;
+      text.textContent = 'Share';
+    }
+  }
+
+  // ── Quality feedback ────────────────────────────────────────────
+  const fbIds = {};  // perspective -> feedback id (for an optional follow-up note)
+
+  function renderFeedback(p) {
+    const el = document.getElementById(`${p}-fb`);
+    delete fbIds[p];
+    const iconBtn = (vote, icon, label) => `
+      <button type="button" onclick="voteFeedback('${p}','${vote}')" aria-label="${label}" title="${label}"
+        class="p-1.5 rounded-full text-outline/60 hover:text-primary hover:bg-surface-container-low transition-colors">
+        <span class="material-symbols-outlined text-[18px]">${icon}</span>
+      </button>`;
+    el.innerHTML = `
+      <div class="flex items-center gap-1">
+        <span class="font-label text-[10px] uppercase tracking-[0.2em] text-outline/80 mr-1">Fairly framed?</span>
+        ${iconBtn('up', 'thumb_up', 'Yes, fairly framed')}
+        ${iconBtn('down', 'thumb_down', 'No, something was off')}
+      </div>`;
+    el.classList.remove('hidden');
+  }
+
+  function feedbackThanks(p, msg = 'Thanks — noted.') {
+    document.getElementById(`${p}-fb`).innerHTML =
+      `<p class="font-label text-[10px] uppercase tracking-[0.2em] text-outline/80">${msg}</p>`;
+  }
+
+  function voteFeedback(p, vote) {
+    const a = currentAnalysis;
+    if (!a) return;
+    const side = p === 'ms' ? a.mainstream : a.contrarian;
+    fbIds[p] = recordFeedback({
+      perspective: p === 'ms' ? 'mainstream' : 'contrarian',
+      vote, topic: a.topic, lens: a.lens, range: a.range?.key, country: a.country,
+      title: side?.title || '', note: '',
+    });
+    if (vote === 'up') { feedbackThanks(p); return; }
+
+    document.getElementById(`${p}-fb`).innerHTML = `
+      <label class="block">
+        <span class="block font-label text-[10px] uppercase tracking-[0.2em] text-outline mb-2">What was wrong? <span class="normal-case tracking-normal">(optional)</span></span>
+        <textarea id="${p}-fb-note" rows="2" maxlength="600"
+          placeholder="e.g. this side was strawmanned, or a key point was missing"
+          class="w-full bg-surface-container-low rounded-lg border-0 focus:ring-2 focus:ring-primary/20 font-body text-sm px-3 py-2 resize-none"></textarea>
+      </label>
+      <div class="flex items-center gap-3 mt-2">
+        <button type="button" onclick="submitFeedbackNote('${p}')" class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:opacity-60 transition-opacity">Send</button>
+        <button type="button" onclick="feedbackThanks('${p}')" class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline hover:text-on-surface-variant transition-colors">Skip</button>
+      </div>`;
+    document.getElementById(`${p}-fb-note`).focus();
+  }
+
+  function submitFeedbackNote(p) {
+    const note = document.getElementById(`${p}-fb-note`)?.value.trim();
+    if (note && fbIds[p]) updateFeedback(fbIds[p], { note });
+    feedbackThanks(p);
+  }
+
+  // ── Daily-brief nudge ───────────────────────────────────────────
+  function showDigestNudge() {
+    document.getElementById('digest-nudge').classList.remove('hidden');
+  }
+  function hideDigestNudge(dismiss) {
+    document.getElementById('digest-nudge').classList.add('hidden');
+    if (dismiss) dismissDigestNudge();
+  }
+  function onDigestSaved(prefs) {
+    if (prefs) hideDigestNudge(false);
   }
 
   // ── Key binding ─────────────────────────────────────────────────
@@ -820,9 +1026,32 @@ Provide two distinct perspectives in this exact JSON format (no markdown, just r
   });
 
   // ── Boot ────────────────────────────────────────────────────────
+  // Deep links:
+  //   ?saved=<id>                               reopen a library entry
+  //   ?topic=…&lens=…&range=…[&from&to]&country  run an analysis (share links)
+  const params = new URLSearchParams(location.search);
+  if (params.get('country') && COUNTRIES[params.get('country')]) currentCountry = params.get('country');
+  if (params.get('range')) {
+    currentRange = normalizeRange({ key: params.get('range'), from: params.get('from'), to: params.get('to') });
+  }
+  if (params.get('lens') && LENSES[params.get('lens')]) currentLens = params.get('lens');
+
+  renderChrome('perspectives');
   renderCountryOptions();
   renderCountryUI();
+  renderRangeOptions();
+  renderRangeUI();
+  renderLenses();
   loadTrending();
+
+  const savedId = params.get('saved');
+  const saved   = savedId && libraryGet(savedId);
+  if (saved) {
+    showSaved(saved);
+  } else if (params.get('topic')) {
+    document.getElementById('search-input').value = params.get('topic');
+    analyze();
+  }
 </script>
 
 </body>

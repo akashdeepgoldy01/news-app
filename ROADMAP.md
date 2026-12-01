@@ -25,6 +25,8 @@ The foundation: a reader can land, pick a trending topic, read two perspectives,
 
 The reader has visited once. How do we make SACH a habit, not a one-off curiosity?
 
+> **Status: built.** All six items below are implemented as a static front end ([sach.js](sach.js), [share.js](share.js), [library.html](library.html), [digest.html](digest.html)). Two pieces need a backend to be complete: sending the digest **email** and collecting **feedback** centrally. Both POST to optional endpoints set in `config.js` (see [config.example.js](config.example.js)); without them, sign-ups and feedback are kept on the reader's device and the brief is read at `digest.html`.
+
 ### 1. Topic history & bookmarks
 A "Save" affordance on each analysis. A simple page listing topics the reader has explored, sorted by date.
 

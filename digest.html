@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SACH — The Daily Brief</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Public+Sans:wght@300;400;500;600;700;800&display=swap">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":                  "#545e76",
+            "on-primary":               "#f7f7ff",
+            "secondary":                "#48617e",
+            "secondary-container":      "#d1e4ff",
+            "on-secondary-container":   "#3a5470",
+            "on-surface":               "#2b3437",
+            "on-surface-variant":       "#586064",
+            "surface":                  "#f8f9fa",
+            "surface-container-low":    "#f1f4f6",
+            "surface-container":        "#eaeff1",
+            "surface-container-high":   "#e3e9ec",
+            "surface-container-highest":"#dbe4e7",
+            "surface-container-lowest": "#ffffff",
+            "outline":                  "#737c7f",
+            "outline-variant":          "#abb3b7",
+            "error":                    "#9e3f4e",
+          },
+          fontFamily: {
+            "headline": ["Newsreader", "serif"],
+            "body":     ["Public Sans", "sans-serif"],
+            "label":    ["Public Sans", "sans-serif"],
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg":      "0.25rem",
+            "xl":      "0.5rem",
+            "2xl":     "0.75rem",
+            "full":    "9999px",
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block; line-height: 1;
+    }
+    body { font-family: 'Public Sans', sans-serif; min-height: 100dvh; }
+    .editorial-shadow { box-shadow: 0 20px 40px rgba(43, 52, 55, 0.06); }
+    .glass {
+      background: rgba(248, 249, 250, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    @keyframes sk-pulse { 0%,100%{opacity:.5} 50%{opacity:.9} }
+    .skeleton { animation: sk-pulse 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+
+<header id="site-header" class="glass sticky top-0 z-50 shadow-[0_1px_0_rgba(171,179,183,0.2)]">
+  <div class="flex items-center justify-between px-6 py-4 max-w-5xl mx-auto">
+    <a href="library.html" class="font-headline italic text-2xl tracking-tight text-on-surface select-none">SACH</a>
+  </div>
+</header>
+
+<main class="px-4 sm:px-6 pt-10 pb-32 md:pb-20">
+  <article class="max-w-2xl mx-auto bg-surface-container-lowest rounded-2xl editorial-shadow px-6 py-10 sm:px-12 sm:py-14">
+
+    <!-- Masthead -->
+    <header class="mb-12">
+      <div class="flex items-center justify-between gap-4 flex-wrap mb-6">
+        <p id="dg-date" class="font-headline italic text-base text-on-surface-variant"></p>
+        <label class="inline-flex items-center gap-2 font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline">
+          Edition
+          <select id="dg-country" class="rounded-lg border-0 bg-surface-container-low font-label text-[11px] font-bold uppercase tracking-[0.15em] text-primary py-1.5 pl-3 pr-8 focus:ring-2 focus:ring-primary/20"></select>
+        </label>
+      </div>
+      <h1 class="font-headline text-5xl sm:text-6xl leading-[1.02] tracking-tight text-on-surface mb-4">The Daily <span class="italic text-primary">Brief.</span></h1>
+      <p class="font-body text-base text-on-surface-variant leading-relaxed">Three stories from the last 48 hours. For each, the framing most outlets settled on, and the strongest case against it. You decide which holds up.</p>
+    </header>
+
+    <div id="dg-error" class="hidden mb-10 font-body text-sm" style="color:#9e3f4e"></div>
+    <ol id="dg-items" class="space-y-14"></ol>
+
+    <!-- Footer -->
+    <footer id="dg-footer" class="hidden mt-16 pt-10 bg-surface-container-low -mx-6 sm:-mx-12 -mb-10 sm:-mb-14 px-6 sm:px-12 pb-10 rounded-b-2xl">
+      <div id="dg-sub" class="mb-6"></div>
+      <div class="flex items-center gap-4 flex-wrap">
+        <button type="button" onclick="copyPlainText()" class="inline-flex items-center gap-2 font-label text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[16px]">content_copy</span> Copy as plain text
+        </button>
+        <button type="button" onclick="loadDigest(true)" class="inline-flex items-center gap-2 font-label text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[16px]">refresh</span> Regenerate
+        </button>
+      </div>
+      <p id="dg-generated" class="font-label text-[10px] uppercase tracking-[0.2em] text-outline mt-6"></p>
+    </footer>
+  </article>
+</main>
+
+<nav id="bottom-nav" class="md:hidden glass fixed bottom-0 left-0 w-full flex justify-around items-center py-3 shadow-[0_-1px_0_rgba(171,179,183,0.2)] z-40"></nav>
+
+<script src="config.js"></script>
+<script src="countries.js"></script>
+<script src="sach.js"></script>
+<script>
+  const DIGEST_CACHE_PREFIX = 'sachDigest:';
+  let edition = (getDigestPrefs()?.country && COUNTRIES[getDigestPrefs().country]) ? getDigestPrefs().country : getCountry();
+  let digest  = null;
+  let loadSeq = 0;
+
+  function digestKey(country) {
+    return `${DIGEST_CACHE_PREFIX}${isoDate(new Date())}:${country}`;
+  }
+
+  // Keep only the last few days of generated briefs.
+  function pruneDigestCache() {
+    try {
+      const cutoff = isoDate(new Date(Date.now() - 7 * 86400000));
+      Object.keys(localStorage)
+        .filter(k => k.startsWith(DIGEST_CACHE_PREFIX) && k.slice(DIGEST_CACHE_PREFIX.length, DIGEST_CACHE_PREFIX.length + 10) < cutoff)
+        .forEach(k => localStorage.removeItem(k));
+    } catch {}
+  }
+
+  function analysisLink(topic) {
+    const p = new URLSearchParams({ topic, range: '48h', country: edition });
+    return `index.html?${p.toString()}`;
+  }
+
+  function renderSkeleton() {
+    const block = `
+      <li class="skeleton">
+        <div class="h-3 w-10 bg-surface-container rounded mb-4"></div>
+        <div class="h-7 w-4/5 bg-surface-container rounded-lg mb-6"></div>
+        <div class="space-y-2.5 mb-6">
+          <div class="h-3 w-full bg-surface-container-low rounded"></div>
+          <div class="h-3 w-full bg-surface-container-low rounded"></div>
+          <div class="h-3 w-2/3 bg-surface-container-low rounded"></div>
+        </div>
+        <div class="space-y-2.5">
+          <div class="h-3 w-full bg-surface-container-low rounded"></div>
+          <div class="h-3 w-5/6 bg-surface-container-low rounded"></div>
+        </div>
+      </li>`;
+    document.getElementById('dg-items').innerHTML = block + block + block;
+    document.getElementById('dg-footer').classList.add('hidden');
+    document.getElementById('dg-error').classList.add('hidden');
+  }
+
+  function renderDigest(d) {
+    document.getElementById('dg-items').innerHTML = d.items.map((it, i) => `
+      <li>
+        <p class="font-headline text-lg text-outline mb-1">${String(i + 1).padStart(2, '0')}</p>
+        <h2 class="font-headline italic text-3xl leading-tight text-on-surface mb-2">${escapeHtml(it.topic)}</h2>
+        <p class="font-label text-[11px] text-outline leading-snug mb-6">${escapeHtml(it.headline)}</p>
+
+        <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-primary mb-2">The mainstream view</p>
+        <p class="font-body text-base text-on-surface-variant leading-relaxed mb-6">${escapeHtml(it.mainstream)}</p>
+
+        <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-secondary mb-2">The contrarian view</p>
+        <p class="font-body text-base text-on-surface-variant leading-relaxed mb-5">${escapeHtml(it.contrarian)}</p>
+
+        <a href="${escapeAttr(analysisLink(it.headline))}" class="inline-flex items-center gap-1.5 font-label text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:opacity-60 transition-opacity">
+          Full analysis and sources <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+        </a>
+      </li>
+    `).join('');
+
+    document.getElementById('dg-generated').textContent =
+      `${COUNTRIES[d.country].label} edition · prepared ${new Date(d.generatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+    renderSubscription();
+    document.getElementById('dg-footer').classList.remove('hidden');
+  }
+
+  function renderSubscription() {
+    const prefs = getDigestPrefs();
+    const el = document.getElementById('dg-sub');
+    if (prefs) {
+      el.innerHTML = `
+        <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mb-2">Your subscription</p>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+          ${escapeHtml(COUNTRIES[prefs.country]?.label || '')} edition to <span class="text-on-surface font-semibold">${escapeHtml(prefs.email)}</span> at ${escapeHtml(prefs.time)}.
+          <button type="button" onclick="openDigestModal(onPrefsChanged)" class="ml-1 underline underline-offset-2 text-primary hover:opacity-70">Change</button>
+        </p>
+        ${hasEndpoint('digestEndpoint') ? '' : '<p class="font-body text-xs text-outline mt-2">Email delivery isn’t switched on yet; the brief is ready here each morning.</p>'}`;
+    } else {
+      el.innerHTML = `
+        <p class="font-headline text-2xl leading-snug text-on-surface mb-2">Get this in your inbox, <span class="italic">every morning.</span></p>
+        <p class="font-body text-sm text-on-surface-variant leading-relaxed mb-5">Pick a time and an edition. Plain text, three stories, nothing else.</p>
+        <button type="button" onclick="openDigestModal(onPrefsChanged)" class="px-5 py-2.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-90 transition-opacity">Get the daily brief</button>`;
+    }
+  }
+
+  function onPrefsChanged() { renderSubscription(); }
+
+  async function loadDigest(force = false) {
+    const seq = ++loadSeq;
+    const key = digestKey(edition);
+    if (!force) {
+      const cached = lsGet(key, null);
+      if (cached && Array.isArray(cached.items) && cached.items.length) {
+        digest = cached;
+        renderDigest(cached);
+        return;
+      }
+    }
+
+    renderSkeleton();
+    try {
+      const country = edition;
+      const label   = COUNTRIES[country].label;
+      const pool    = await loadHeadlinePool(country, rangeWindow({ key: '48h' }));
+      if (pool.length < 3) throw new Error('Could not load today’s headlines.');
+      const picks = await pickDistinctHeadlines(pool, 3, label);
+
+      const prompt = `You are writing a short daily news brief for readers in ${label}. For each of the ${picks.length} headlines below, give both perspectives.
+
+Headlines:
+${picks.map((h, i) => `${i + 1}. ${h}`).join('\n')}
+
+For EACH headline return:
+- "topic": a short neutral name for the story (max 8 words)
+- "mainstream": about 100 words on how mainstream media is framing it: the dominant narrative, sources, and consensus
+- "contrarian": about 100 words on the strongest contrarian or heterodox counter-view: what the mainstream framing underplays, ignores, or gets wrong
+
+Write plainly and concretely, like an editor's letter. No hype, no hedging boilerplate.
+
+Return ONLY a JSON array in the same order as the headlines (no markdown):
+[{ "topic": "...", "mainstream": "...", "contrarian": "..." }]`;
+
+      const raw    = await callClaude(prompt, 2200);
+      const parsed = extractJson(raw, '[');
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error('Unexpected response format');
+
+      const items = parsed.slice(0, picks.length).map((it, i) => ({
+        headline:   picks[i],
+        topic:      String(it.topic || picks[i]),
+        mainstream: String(it.mainstream || ''),
+        contrarian: String(it.contrarian || ''),
+      })).filter(it => it.mainstream && it.contrarian);
+      if (!items.length) throw new Error('Unexpected response format');
+
+      const d = { date: isoDate(new Date()), country, generatedAt: new Date().toISOString(), items };
+      lsSet(key, d);
+      if (seq !== loadSeq) return;
+      digest = d;
+      renderDigest(d);
+    } catch (err) {
+      if (seq !== loadSeq) return;
+      document.getElementById('dg-items').innerHTML = '';
+      const el = document.getElementById('dg-error');
+      el.innerHTML = `Couldn’t prepare today’s brief: ${escapeHtml(err.message)} <button type="button" onclick="loadDigest(true)" class="ml-1 underline underline-offset-2">Try again</button>`;
+      el.classList.remove('hidden');
+    }
+  }
+
+  // What the emailed letter looks like.
+  function plainText(d) {
+    const date = new Date(d.generatedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const base = location.href.replace(/[^/]*$/, '');
+    const parts = [
+      `SACH — The Daily Brief`,
+      `${COUNTRIES[d.country].label} edition · ${date}`,
+      '',
+      ...d.items.flatMap((it, i) => [
+        `${i + 1}. ${it.topic}`,
+        '',
+        `THE MAINSTREAM VIEW`,
+        it.mainstream,
+        '',
+        `THE CONTRARIAN VIEW`,
+        it.contrarian,
+        '',
+        `Full analysis: ${base}${analysisLink(it.headline)}`,
+        '',
+        '—',
+        '',
+      ]),
+      `Both sides are worth hearing. Not both are equally right. You decide.`,
+    ];
+    return parts.join('\n');
+  }
+
+  async function copyPlainText() {
+    if (!digest) return;
+    try {
+      await navigator.clipboard.writeText(plainText(digest));
+      toast('Brief copied as plain text');
+    } catch {
+      toast('Couldn’t copy to the clipboard');
+    }
+  }
+
+  // ── Boot ──
+  renderChrome('brief');
+  document.getElementById('dg-date').textContent =
+    new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const sel = document.getElementById('dg-country');
+  sel.innerHTML = Object.entries(COUNTRIES)
+    .map(([code, c]) => `<option value="${code}" ${code === edition ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('');
+  sel.addEventListener('change', () => { edition = sel.value; loadDigest(); });
+
+  pruneDigestCache();
+  loadDigest();
+</script>
+</body>
+</html>

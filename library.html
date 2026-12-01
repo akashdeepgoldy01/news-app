@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SACH — Your Library</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Public+Sans:wght@300;400;500;600;700;800&display=swap">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":                  "#545e76",
+            "on-primary":               "#f7f7ff",
+            "secondary":                "#48617e",
+            "secondary-container":      "#d1e4ff",
+            "on-secondary-container":   "#3a5470",
+            "on-surface":               "#2b3437",
+            "on-surface-variant":       "#586064",
+            "surface":                  "#f8f9fa",
+            "surface-container-low":    "#f1f4f6",
+            "surface-container":        "#eaeff1",
+            "surface-container-high":   "#e3e9ec",
+            "surface-container-highest":"#dbe4e7",
+            "surface-container-lowest": "#ffffff",
+            "outline":                  "#737c7f",
+            "outline-variant":          "#abb3b7",
+            "error":                    "#9e3f4e",
+          },
+          fontFamily: {
+            "headline": ["Newsreader", "serif"],
+            "body":     ["Public Sans", "sans-serif"],
+            "label":    ["Public Sans", "sans-serif"],
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg":      "0.25rem",
+            "xl":      "0.5rem",
+            "2xl":     "0.75rem",
+            "full":    "9999px",
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block; line-height: 1;
+    }
+    body { font-family: 'Public Sans', sans-serif; min-height: 100dvh; }
+    .editorial-shadow { box-shadow: 0 20px 40px rgba(43, 52, 55, 0.06); }
+    .glass {
+      background: rgba(248, 249, 250, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+
+<header id="site-header" class="glass sticky top-0 z-50 shadow-[0_1px_0_rgba(171,179,183,0.2)]">
+  <div class="flex items-center justify-between px-6 py-4 max-w-5xl mx-auto">
+    <a href="library.html" class="font-headline italic text-2xl tracking-tight text-on-surface select-none">SACH</a>
+  </div>
+</header>
+
+<main class="px-6 pt-10 pb-32 md:pb-20">
+  <div class="max-w-3xl mx-auto">
+    <p class="font-label text-xs font-bold uppercase tracking-[0.3em] text-primary mb-3">Your Library</p>
+    <h1 class="font-headline text-5xl md:text-6xl leading-[1.05] tracking-tight text-on-surface mb-3">Stories you're <span class="italic text-primary">following.</span></h1>
+    <p id="lib-count" class="font-body text-sm text-on-surface-variant mb-12"></p>
+
+    <ol id="lib-list" class="space-y-3"></ol>
+
+    <div id="lib-empty" class="hidden bg-surface-container-low rounded-2xl p-8 sm:p-10">
+      <p class="font-headline italic text-2xl text-on-surface mb-3">Nothing saved yet.</p>
+      <p class="font-body text-sm text-on-surface-variant leading-relaxed mb-6">When an analysis is worth coming back to, tap <span class="inline-flex items-center gap-1 font-semibold text-on-surface"><span class="material-symbols-outlined text-[16px]">bookmark</span>Save</span> above the two perspectives. It will wait here exactly as you left it, sources included.</p>
+      <a href="index.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary text-on-primary font-label text-[11px] font-bold uppercase tracking-[0.2em] hover:opacity-90 transition-opacity">
+        Explore a topic <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </a>
+    </div>
+
+    <p class="font-label text-[10px] uppercase tracking-[0.2em] text-outline mt-14">Saved on this device only.</p>
+  </div>
+</main>
+
+<nav id="bottom-nav" class="md:hidden glass fixed bottom-0 left-0 w-full flex justify-around items-center py-3 shadow-[0_-1px_0_rgba(171,179,183,0.2)] z-40"></nav>
+
+<script src="config.js"></script>
+<script src="countries.js"></script>
+<script src="sach.js"></script>
+<script>
+  function renderLibrary() {
+    const items = libraryAll().sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+    const list  = document.getElementById('lib-list');
+    document.getElementById('lib-empty').classList.toggle('hidden', items.length > 0);
+    document.getElementById('lib-count').textContent = items.length
+      ? `${items.length} saved ${items.length === 1 ? 'analysis' : 'analyses'}, newest first.`
+      : '';
+
+    list.innerHTML = items.map(it => {
+      const meta = [fmtDate(it.savedAt), analysisMeta(it)].filter(Boolean).join(' · ');
+      return `
+        <li class="group relative bg-surface-container-lowest hover:bg-white rounded-2xl editorial-shadow transition-colors">
+          <a href="index.html?saved=${encodeURIComponent(it.id)}" class="block p-6 sm:p-7 pr-16">
+            <p class="font-label text-[10px] font-bold uppercase tracking-[0.2em] text-outline mb-2">${escapeHtml(meta)}</p>
+            <h2 class="font-headline italic text-2xl leading-snug text-on-surface group-hover:text-primary transition-colors mb-3">${escapeHtml(it.topic)}</h2>
+            <div class="grid sm:grid-cols-2 gap-x-6 gap-y-2">
+              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-primary mr-1">Mainstream</span>${escapeHtml(it.mainstream?.title || '')}</p>
+              <p class="font-body text-sm text-on-surface-variant leading-snug"><span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-secondary mr-1">Contrarian</span>${escapeHtml(it.contrarian?.title || '')}</p>
+            </div>
+          </a>
+          <button type="button" data-remove="${escapeAttr(it.id)}" aria-label="Remove ${escapeAttr(it.topic)} from library" title="Remove"
+            class="absolute top-5 right-5 p-2 rounded-full text-outline/60 hover:text-on-surface hover:bg-surface-container-high transition-colors">
+            <span class="material-symbols-outlined text-[20px]">bookmark_remove</span>
+          </button>
+        </li>`;
+    }).join('');
+  }
+
+  document.getElementById('lib-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    libraryRemove(btn.dataset.remove);
+    renderLibrary();
+    toast('Removed from your library');
+  });
+
+  renderChrome('library');
+  renderLibrary();
+</script>
+</body>
+</html>
