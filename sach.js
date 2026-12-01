@@ -86,10 +86,81 @@ function webSearchTool(model, maxUses) {
   return { type: dynamic ? 'web_search_20260209' : 'web_search_20250305', name: 'web_search', max_uses: maxUses };
 }
 
+// ── Streaming reader ──────────────────────────────────────────────
+// Rebuilds the response from server-sent events and reports progress:
+//   { type: 'search',  query }        a web search was issued
+//   { type: 'results', results: [] }  its results arrived
+//   { type: 'thinking' }              the model started reasoning
+//   { type: 'text' }                  the model is writing its answer
+async function readStream(res, onProgress) {
+  const emit = p => { try { onProgress(p); } catch {} };
+  const reader  = res.body.getReader();
+  const decoder = new TextDecoder();
+  const blocks  = [];
+  const json    = {};      // block index -> partial tool-input JSON
+  let buf = '', stopReason = null, usage = null;
+
+  const handle = evt => {
+    switch (evt.type) {
+      case 'content_block_start': {
+        const b = JSON.parse(JSON.stringify(evt.content_block || {}));
+        blocks[evt.index] = b;
+        if (b.type === 'server_tool_use' || b.type === 'tool_use') json[evt.index] = '';
+        if (b.type === 'thinking' || b.type === 'redacted_thinking') emit({ type: 'thinking' });
+        if (b.type === 'web_search_tool_result') emit({ type: 'results', results: Array.isArray(b.content) ? b.content : [] });
+        break;
+      }
+      case 'content_block_delta': {
+        const b = blocks[evt.index], d = evt.delta || {};
+        if (!b) break;
+        if (d.type === 'text_delta')            { b.text = (b.text || '') + d.text; emit({ type: 'text' }); }
+        else if (d.type === 'input_json_delta') { json[evt.index] = (json[evt.index] || '') + d.partial_json; }
+        else if (d.type === 'thinking_delta')   { b.thinking = (b.thinking || '') + d.thinking; }
+        else if (d.type === 'signature_delta')  { b.signature = (b.signature || '') + d.signature; }
+        else if (d.type === 'citations_delta')  { if (!Array.isArray(b.citations)) b.citations = []; b.citations.push(d.citation); }
+        break;
+      }
+      case 'content_block_stop': {
+        const b = blocks[evt.index];
+        if (b && evt.index in json) {
+          try { b.input = json[evt.index] ? JSON.parse(json[evt.index]) : {}; } catch { b.input = {}; }
+          delete json[evt.index];
+          if (b.type === 'server_tool_use' && b.name === 'web_search') emit({ type: 'search', query: b.input.query || '' });
+        }
+        break;
+      }
+      case 'message_delta':
+        stopReason = evt.delta?.stop_reason ?? stopReason;
+        usage = evt.usage || usage;
+        break;
+      case 'error':
+        throw new Error(evt.error?.message || 'The response stream failed.');
+    }
+  };
+
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true }).replace(/\r/g, '');
+    let i;
+    while ((i = buf.indexOf('\n\n')) !== -1) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const data = chunk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n');
+      if (!data) continue;
+      let evt;
+      try { evt = JSON.parse(data); } catch { continue; }
+      handle(evt);
+    }
+  }
+  return { content: blocks.filter(Boolean), stop_reason: stopReason, usage };
+}
+
 // ── Claude API helper ─────────────────────────────────────────────
 // Returns the full response (all content blocks). Continues automatically
-// when a long web-search turn pauses (stop_reason "pause_turn").
-async function callClaudeRaw({ task, prompt, maxTokens, tools = null }) {
+// when a long web-search turn pauses (stop_reason "pause_turn"). Pass
+// onProgress to stream the response and get live progress events.
+async function callClaudeRaw({ task, prompt, maxTokens, tools = null, onProgress = null }) {
   const c = cfg();
   if (!c.apiKey) {
     throw new Error('Missing config.js. Copy config.example.js to config.js and add your API key.');
@@ -101,6 +172,7 @@ async function callClaudeRaw({ task, prompt, maxTokens, tools = null }) {
     const body = { model: modelFor(task), max_tokens: maxTokens, messages };
     if (tools) body.tools = tools;
     if (c.effort) body.output_config = { effort: c.effort };
+    if (onProgress) body.stream = true;
 
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -116,7 +188,7 @@ async function callClaudeRaw({ task, prompt, maxTokens, tools = null }) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error?.message || `API error ${res.status}`);
     }
-    const data = await res.json();
+    const data = onProgress ? await readStream(res, onProgress) : await res.json();
     content = content.concat(data.content || []);
 
     if (data.stop_reason === 'pause_turn') {
