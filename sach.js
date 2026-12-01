@@ -376,24 +376,45 @@ function refsCacheKey(topic, perspective, win) {
 // business, sports). Longer and custom ranges use Google News search feeds
 // with after:/before: operators so the pool actually covers the window.
 // rss2json.com is a free RSS-to-JSON proxy (~10 items per feed).
-function buildFeedUrls(countryCode, win) {
+// ── Story buckets ─────────────────────────────────────────────────
+// The Google News sections shown as tabs above the trending stories.
+// Capped at 5 buckets, 5 stories each.
+const MAX_BUCKETS        = 5;
+const STORIES_PER_BUCKET = 5;
+const BUCKETS = [
+  { id: 'top',      label: 'Top',      section: null,       query: 'news' },
+  { id: 'nation',   label: 'Nation',   section: 'NATION',   query: 'national news' },
+  { id: 'world',    label: 'World',    section: 'WORLD',    query: 'world news' },
+  { id: 'business', label: 'Business', section: 'BUSINESS', query: 'business economy' },
+  { id: 'sports',   label: 'Sports',   section: 'SPORTS',   query: 'sports' },
+].slice(0, MAX_BUCKETS);
+
+function bucketFeedUrl(countryCode, bucket, win) {
   const c  = COUNTRIES[countryCode];
   const qs = `hl=${c.lang}&gl=${c.locale}&ceid=${c.locale}:en`;
   if (!win.custom && win.days <= 2) {
-    return [
-      `https://news.google.com/rss?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/NATION?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/WORLD?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/BUSINESS?${qs}`,
-      `https://news.google.com/rss/headlines/section/topic/SPORTS?${qs}`,
-    ];
+    return bucket.section
+      ? `https://news.google.com/rss/headlines/section/topic/${bucket.section}?${qs}`
+      : `https://news.google.com/rss?${qs}`;
   }
   const after  = isoDate(win.from);
   const before = isoDate(new Date(win.to.getTime() + 86400000));
-  return ['news', 'politics', 'economy', 'technology', 'sports'].map(kw => {
-    const q = `${c.label} ${kw} after:${after} before:${before}`;
-    return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${qs}`;
-  });
+  const q = `${c.label} ${bucket.query} after:${after} before:${before}`;
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${qs}`;
+}
+
+function buildFeedUrls(countryCode, win) {
+  return BUCKETS.map(b => bucketFeedUrl(countryCode, b, win));
+}
+
+// Image for a feed item, when the feed carries one (Google News rarely does).
+function feedThumb(it) {
+  const ok = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : '';
+  if (ok(it.thumbnail)) return it.thumbnail;
+  const enc = it.enclosure || {};
+  if (ok(enc.link) && (/^image\//.test(enc.type || '') || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(enc.link))) return enc.link;
+  const m = /<img[^>]+src=["']([^"']+)["']/i.exec(it.description || it.content || '');
+  return m ? ok(m[1]) : '';
 }
 
 async function fetchFeed(rssUrl) {
@@ -403,11 +424,90 @@ async function fetchFeed(rssUrl) {
   const data = await res.json();
   if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
   return data.items
-    .map(it => ({
-      title: (it.title || '').trim().replace(/\s+-\s+[^-]+$/, '').trim(),
-      date:  parseLooseDate(it.pubDate),
-    }))
+    .map(it => {
+      const raw = (it.title || '').trim();
+      const m   = raw.match(/\s+-\s+([^-]+)$/);   // "Headline - Outlet"
+      return {
+        title:  (m ? raw.slice(0, m.index) : raw).trim(),
+        source: m ? m[1].trim() : (it.author || '').trim(),
+        date:   parseLooseDate(it.pubDate),
+        thumb:  feedThumb(it),
+      };
+    })
     .filter(it => it.title.length > 0);
+}
+
+function timeAgo(d) {
+  const t = d ? new Date(d).getTime() : NaN;
+  if (isNaN(t)) return '';
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (mins < 60)   return `${Math.max(1, mins)}m ago`;
+  if (mins < 1440) return `${Math.round(mins / 60)}h ago`;
+  const days = Math.round(mins / 1440);
+  return days < 30 ? `${days}d ago` : fmtShort(t);
+}
+
+// Trending stories per bucket: fetch each section, then ONE Claude call
+// picks up to 5 distinct, most significant stories in every bucket.
+// Cached for 15 minutes per country + time window.
+const TRENDING_TTL_MS = 15 * 60000;
+
+async function loadTrendingBuckets(countryCode, win) {
+  const cacheKey = `sachTrending:${countryCode}:${win.key}`;
+  const cached = lsGet(cacheKey, null);
+  if (cached && Date.now() - cached.at < TRENDING_TTL_MS && Array.isArray(cached.buckets) && cached.buckets.length) {
+    return cached.buckets;
+  }
+
+  const lists = await Promise.all(BUCKETS.map(b => fetchFeed(bucketFeedUrl(countryCode, b, win)).catch(() => [])));
+  const slack = 86400000;
+  const buckets = BUCKETS.map((b, i) => {
+    const seen  = new Set();
+    const items = lists[i].filter(it => !seen.has(it.title) && seen.add(it.title));
+    const inWin = items.filter(it => !it.date ||
+      (it.date.getTime() >= win.from.getTime() - slack && it.date.getTime() <= win.to.getTime() + slack));
+    return { id: b.id, label: b.label, items: inWin.length >= 3 ? inWin : items };
+  }).filter(b => b.items.length);
+  if (!buckets.length) throw new Error('No headlines available');
+
+  const picked = await pickPerBucket(buckets, COUNTRIES[countryCode].label);
+  const result = picked.map(b => ({
+    id: b.id, label: b.label,
+    stories: b.stories.map(s => ({ ...s, date: s.date ? s.date.toISOString() : null })),
+  }));
+  lsSet(cacheKey, { at: Date.now(), buckets: result });
+  return result;
+}
+
+async function pickPerBucket(buckets, countryLabel) {
+  let n = 0;
+  const numbered = buckets.map(b => ({ ...b, nums: b.items.map(() => ++n) }));
+  const listed = numbered.map(b =>
+    `${b.label.toUpperCase()}:\n` + b.items.map((it, i) => `${b.nums[i]}. ${it.title}`).join('\n')
+  ).join('\n\n');
+
+  const prompt = `Below are headlines from ${countryLabel}'s Google News, grouped into sections and listed in Google's ranking order.
+
+For EACH section, pick up to ${STORIES_PER_BUCKET} headlines about DISTINCT stories (no two about the same event or narrow subject). Prefer the most significant and newsworthy stories; Google's order is a useful signal of importance.
+
+Return ONLY a JSON object mapping each section name (lowercase) to an array of headline numbers in priority order. No explanation, no markdown.
+Example: {"${numbered.map(b => b.id).join('": [1, 2], "')}": [3, 4]}
+
+${listed}`;
+
+  let parsed = {};
+  try {
+    parsed = extractJson(await callClaude(prompt, 2000, null, 'trending'));
+  } catch {}
+
+  return numbered.map(b => {
+    const picks = Array.isArray(parsed[b.id]) ? parsed[b.id] : [];
+    const stories = [...new Set(picks)]
+      .map(num => b.items[b.nums.indexOf(num)])
+      .filter(Boolean)
+      .slice(0, STORIES_PER_BUCKET);
+    return { id: b.id, label: b.label, stories: stories.length ? stories : b.items.slice(0, STORIES_PER_BUCKET) };
+  });
 }
 
 // Merged, de-duplicated headline pool for a country + window.
