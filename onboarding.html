@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SACH — Find Your Own Truth</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=Public+Sans:wght@300;400;500;600;700&display=swap">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "primary":                  "#545e76",
+            "on-primary":               "#f7f7ff",
+            "primary-container":        "#d7e2ff",
+            "on-surface":               "#2b3437",
+            "on-surface-variant":       "#586064",
+            "surface":                  "#f8f9fa",
+            "surface-container-low":    "#f1f4f6",
+            "surface-container":        "#eaeff1",
+            "surface-container-high":   "#e3e9ec",
+            "surface-container-highest":"#dbe4e7",
+            "surface-container-lowest": "#ffffff",
+            "outline":                  "#737c7f",
+            "outline-variant":          "#abb3b7",
+            "secondary":                "#48617e",
+            "secondary-container":      "#d1e4ff",
+          },
+          fontFamily: {
+            "headline": ["Newsreader", "serif"],
+            "body":     ["Public Sans", "sans-serif"],
+            "label":    ["Public Sans", "sans-serif"],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block; line-height: 1;
+    }
+    .editorial-shadow { box-shadow: 0 20px 40px rgba(43, 52, 55, 0.06); }
+    .carousel {
+      scroll-snap-type: x mandatory;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .carousel::-webkit-scrollbar { display: none; }
+    .slide { scroll-snap-align: start; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col overflow-x-hidden">
+
+<main class="flex-grow flex flex-col md:flex-row min-h-screen">
+
+  <!-- ── Left: Content ── -->
+  <section class="flex-1 flex flex-col justify-between p-8 md:p-14 lg:p-20 z-10">
+
+    <!-- Brand -->
+    <div class="mb-10">
+      <span class="font-headline italic text-4xl tracking-tight text-on-surface select-none">SACH</span>
+    </div>
+
+    <!-- Carousel + CTA -->
+    <div class="flex-1 flex flex-col justify-center max-w-xl w-full">
+
+      <div class="carousel flex overflow-x-auto" id="carousel">
+
+        <div class="slide flex-none w-full">
+          <h1 class="font-headline text-4xl md:text-5xl lg:text-6xl leading-[1.08] text-on-surface mb-6">
+            Don't get swayed by the popular narrative;
+            <span class="italic font-medium"> find your own truth.</span>
+          </h1>
+          <p class="font-body text-lg text-on-surface-variant leading-relaxed max-w-md">
+            Experience journalism that prioritises depth over speed and perspective over consensus.
+          </p>
+        </div>
+
+        <div class="slide flex-none w-full">
+          <h2 class="font-headline text-4xl md:text-5xl lg:text-6xl leading-[1.08] text-on-surface mb-6">
+            Perspective Shifts:
+            <span class="italic font-medium"> Toggle between consensus</span> and dissenting arguments.
+          </h2>
+          <p class="font-body text-lg text-on-surface-variant leading-relaxed max-w-md">
+            Challenge your viewpoint with well-reasoned arguments that provide a full picture.
+          </p>
+        </div>
+
+        <div class="slide flex-none w-full">
+          <h2 class="font-headline text-4xl md:text-5xl lg:text-6xl leading-[1.08] text-on-surface mb-6">
+            Source Integrity:
+            <span class="italic font-medium"> Vetted for factual accuracy</span> and consistency.
+          </h2>
+          <p class="font-body text-lg text-on-surface-variant leading-relaxed max-w-md">
+            Every "Contra" article undergoes our rigorous multi-lens verification protocol.
+          </p>
+        </div>
+
+        <div class="slide flex-none w-full">
+          <h2 class="font-headline text-4xl md:text-5xl lg:text-6xl leading-[1.08] text-on-surface mb-6">
+            Escape the Echo Chamber:
+            <span class="italic font-medium"> Discover unspoken stories</span> others overlook.
+          </h2>
+          <p class="font-body text-lg text-on-surface-variant leading-relaxed max-w-md">
+            Mainstream media often misses the nuance. We bring it back to the forefront.
+          </p>
+        </div>
+
+        <div class="slide flex-none w-full">
+          <h2 class="font-headline text-4xl md:text-5xl lg:text-6xl leading-[1.08] text-on-surface mb-6">
+            Global Context:
+            <span class="italic font-medium"> Understand cross-border</span> ideological lines.
+          </h2>
+          <p class="font-body text-lg text-on-surface-variant leading-relaxed max-w-md">
+            See how events are perceived globally, beyond your own local news cycle.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Pagination dots -->
+      <div class="flex gap-3 mt-8 mb-10" id="dots">
+        <span class="dot w-2.5 h-2.5 rounded-full bg-primary transition-all duration-300"></span>
+        <span class="dot w-2.5 h-2.5 rounded-full bg-outline-variant/40 transition-all duration-300"></span>
+        <span class="dot w-2.5 h-2.5 rounded-full bg-outline-variant/40 transition-all duration-300"></span>
+        <span class="dot w-2.5 h-2.5 rounded-full bg-outline-variant/40 transition-all duration-300"></span>
+        <span class="dot w-2.5 h-2.5 rounded-full bg-outline-variant/40 transition-all duration-300"></span>
+      </div>
+
+      <!-- CTAs -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+        <a href="index.html"
+           class="inline-flex items-center gap-2 bg-primary text-on-primary px-9 py-4 rounded-xl font-body font-semibold tracking-wide hover:opacity-90 transition-opacity editorial-shadow group">
+          Get Started
+          <span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-12 pt-6 border-t border-outline-variant/10">
+      <p class="font-label text-[10px] uppercase tracking-widest text-outline">Made in Bengaluru, India</p>
+    </div>
+
+  </section>
+
+  <!-- ── Right: Visual (desktop only) ── -->
+  <section class="flex-1 relative hidden md:flex items-center justify-center bg-surface-container-low overflow-hidden p-12 lg:p-20">
+
+    <div class="relative w-full h-[70%] max-w-md">
+
+      <!-- Offset layer for depth -->
+      <div class="absolute inset-0 rounded-xl bg-surface-container-high editorial-shadow rotate-1 translate-x-5 translate-y-5"></div>
+
+      <!-- Main image card -->
+      <div class="absolute inset-0 rounded-xl overflow-hidden editorial-shadow bg-surface-container-lowest">
+        <img
+          alt="Editorial atmosphere"
+          class="w-full h-full object-cover"
+          src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZBVo13BoGEGSDMpRczQq3jI45OLKX9OIb7rARl5Cjx3RU7igJUPaTCHSEIIx8433JXVZP6nPWG21tvQVb8dCsfGRXJhfuHNHM1LhG6Dx6aVlLRrVFgiWJXmJ_dtadqhEhDare55x4oLUt7OIch93YuiaclK7qc74CeWnLYgtrYkSlVZE69Vp1VSfuk236sKkGLad02eSNiSvbbx88tJHgaYgui03yw96aKW0oBEOpylcd_714XvHi6MPWNUVb0oJd6hmOBEbxom4"
+        >
+        <!-- Quote overlay -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center p-12 text-center bg-surface-container-lowest/75 backdrop-blur-sm">
+          <div class="w-12 h-px bg-primary mb-6"></div>
+          <blockquote class="font-headline italic text-2xl text-on-surface max-w-xs leading-relaxed">
+            "The truth is rarely pure and never simple."
+          </blockquote>
+          <cite class="font-label text-[10px] uppercase tracking-widest text-outline mt-4 not-italic">Oscar Wilde</cite>
+        </div>
+      </div>
+
+      <!-- Floating verified card -->
+      <div class="absolute -bottom-10 -left-10 bg-surface-container-high p-6 rounded-xl editorial-shadow hidden lg:block max-w-[220px]">
+        <span class="material-symbols-outlined text-primary text-2xl mb-3 block">verified_user</span>
+        <h3 class="font-headline text-base text-on-surface mb-1">Verified Sourcing</h3>
+        <p class="font-body text-sm text-on-surface-variant leading-snug">
+          Cross-referenced through our multi-lens verification protocol.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Decorative glow -->
+    <div class="absolute top-0 right-0 w-80 h-80 bg-primary-container/25 blur-3xl pointer-events-none"></div>
+
+  </section>
+
+
+</main>
+
+<!-- Truth Meter™ (xl+ decoration) -->
+<div class="fixed bottom-12 right-12 hidden xl:flex flex-col items-end gap-2 opacity-40 select-none pointer-events-none">
+  <div class="flex h-1 w-48 bg-surface-container-high rounded-full overflow-hidden">
+    <div class="h-full w-1/4 bg-primary/20"></div>
+    <div class="h-full w-1/2 bg-primary"></div>
+    <div class="h-full w-1/4 bg-primary/20"></div>
+  </div>
+  <span class="font-label text-[9px] uppercase tracking-[0.3em] text-outline">The Truth Meter™ active</span>
+</div>
+
+<script>
+  const carousel = document.getElementById('carousel');
+  const dots     = document.querySelectorAll('.dot');
+
+  function updateDots() {
+    const idx = Math.round(carousel.scrollLeft / carousel.clientWidth);
+    dots.forEach((d, i) => {
+      d.classList.toggle('bg-primary',           i === idx);
+      d.classList.toggle('bg-outline-variant/40', i !== idx);
+    });
+  }
+
+  carousel.addEventListener('scroll', updateDots, { passive: true });
+</script>
+
+</body>
+</html>
