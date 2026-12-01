@@ -13,6 +13,7 @@ const CONFIG = {
   features: {
     lenses:     false,   // Economic / Legal / Ethical / Historical lens chips
     dailyBrief: false,   // Daily Brief page, nav link and sign-up prompt
+    searchTrends: true,  // "Searched" badge on stories that match Google Trends searches
   },
 
   // Which Claude model each part of the app uses.

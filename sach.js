@@ -67,9 +67,10 @@ function cfg() { return typeof CONFIG !== 'undefined' ? CONFIG : {}; }
 
 // Optional features, off unless switched on in config.js:
 //   features: { lenses: true, dailyBrief: true }
+const FEATURE_DEFAULTS = { lenses: false, dailyBrief: false, searchTrends: true };
 function featureOn(name) {
   const f = cfg().features || {};
-  return f[name] === true;
+  return typeof f[name] === 'boolean' ? f[name] : !!FEATURE_DEFAULTS[name];
 }
 
 function modelFor(task) {
@@ -469,7 +470,13 @@ async function loadTrendingBuckets(countryCode, win) {
     return cached.buckets;
   }
 
-  const lists = await Promise.all(BUCKETS.map(b => fetchFeed(bucketFeedUrl(countryCode, b, win)).catch(() => [])));
+  // Google Trends "Trending now" only covers about the last day, so it is
+  // used for the 24h / 48h ranges only. Failure just means no badges.
+  const useTrends = featureOn('searchTrends') && !win.custom && win.days <= 2;
+  const [lists, trends] = await Promise.all([
+    Promise.all(BUCKETS.map(b => fetchFeed(bucketFeedUrl(countryCode, b, win)).catch(() => []))),
+    useTrends ? fetchTrends(countryCode).catch(() => []) : Promise.resolve([]),
+  ]);
   const slack = 86400000;
   const buckets = BUCKETS.map((b, i) => {
     const seen  = new Set();
@@ -480,7 +487,7 @@ async function loadTrendingBuckets(countryCode, win) {
   }).filter(b => b.items.length);
   if (!buckets.length) throw new Error('No headlines available');
 
-  const picked = await pickPerBucket(buckets, COUNTRIES[countryCode].label);
+  const picked = await pickPerBucket(buckets, COUNTRIES[countryCode].label, trends);
   const result = picked.map(b => ({
     id: b.id, label: b.label,
     stories: b.stories.map(s => ({ ...s, date: s.date ? s.date.toISOString() : null })),
@@ -489,35 +496,65 @@ async function loadTrendingBuckets(countryCode, win) {
   return result;
 }
 
-async function pickPerBucket(buckets, countryLabel) {
+async function pickPerBucket(buckets, countryLabel, trends = []) {
   let n = 0;
   const numbered = buckets.map(b => ({ ...b, nums: b.items.map(() => ++n) }));
   const listed = numbered.map(b =>
     `${b.label.toUpperCase()}:\n` + b.items.map((it, i) => `${b.nums[i]}. ${it.title}`).join('\n')
   ).join('\n\n');
 
+  const hasTrends = trends.length > 0;
+  const trendBlock = hasTrends ? `
+
+TRENDING GOOGLE SEARCHES in ${countryLabel} right now (what people are searching for):
+${trends.map((t, i) => `T${i + 1}. ${t.title}`).join('\n')}` : '';
+
+  const trendRules = hasTrends ? `
+When a significant news story matches a trending search, favor it. Ignore searches that are not news (sports fixtures you can't match to a headline, celebrities, exam results, weather) unless a headline is clearly about them.
+Also include "searched": a list of [headlineNumber, trendNumber] pairs for headlines you picked that are clearly about a trending search (same story, not just the same broad topic). Use the number without the "T".` : '';
+
   const prompt = `Below are headlines from ${countryLabel}'s Google News, grouped into sections and listed in Google's ranking order.
 
-For EACH section, pick up to ${STORIES_PER_BUCKET} headlines about DISTINCT stories (no two about the same event or narrow subject). Prefer the most significant and newsworthy stories; Google's order is a useful signal of importance.
+For EACH section, pick up to ${STORIES_PER_BUCKET} headlines about DISTINCT stories (no two about the same event or narrow subject). Prefer the most significant and newsworthy stories; Google's order is a useful signal of importance.${trendRules}
 
-Return ONLY a JSON object mapping each section name (lowercase) to an array of headline numbers in priority order. No explanation, no markdown.
-Example: {"${numbered.map(b => b.id).join('": [1, 2], "')}": [3, 4]}
+Return ONLY a JSON object mapping each section name (lowercase) to an array of headline numbers in priority order${hasTrends ? ', plus the "searched" list' : ''}. No explanation, no markdown.
+Example: {"${numbered.map(b => b.id).join('": [1, 2], "')}": [3, 4]${hasTrends ? ', "searched": [[1, 2]]' : ''}}
 
-${listed}`;
+${listed}${trendBlock}`;
 
   let parsed = {};
   try {
     parsed = extractJson(await callClaude(prompt, 2000, null, 'trending'));
   } catch {}
 
+  // headline number -> matching trend
+  const searched = new Map();
+  (Array.isArray(parsed.searched) ? parsed.searched : []).forEach(pair => {
+    if (!Array.isArray(pair)) return;
+    const t = trends[Number(String(pair[1]).replace(/^T/i, '')) - 1];
+    if (t && Number.isInteger(Number(pair[0]))) searched.set(Number(pair[0]), t);
+  });
+
   return numbered.map(b => {
     const picks = Array.isArray(parsed[b.id]) ? parsed[b.id] : [];
-    const stories = [...new Set(picks)]
-      .map(num => b.items[b.nums.indexOf(num)])
-      .filter(Boolean)
+    const chosen = [...new Set(picks.map(Number))]
+      .filter(num => b.nums.includes(num))
       .slice(0, STORIES_PER_BUCKET);
-    return { id: b.id, label: b.label, stories: stories.length ? stories : b.items.slice(0, STORIES_PER_BUCKET) };
+    const nums = chosen.length ? chosen : b.nums.slice(0, STORIES_PER_BUCKET);
+    const stories = nums.map(num => {
+      const it = b.items[b.nums.indexOf(num)];
+      const t = searched.get(num);
+      return t ? { ...it, trend: t.title, thumb: it.thumb || t.thumb || '' } : it;
+    });
+    return { id: b.id, label: b.label, stories };
   });
+}
+
+// Google Trends "Trending now" searches for a country (unofficial feed).
+async function fetchTrends(countryCode) {
+  const c = COUNTRIES[countryCode];
+  const items = await fetchFeed(`https://trends.google.com/trending/rss?geo=${c.locale}`);
+  return items.slice(0, 20).map(it => ({ title: it.title, thumb: it.thumb || '' }));
 }
 
 // Merged, de-duplicated headline pool for a country + window.

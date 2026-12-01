@@ -623,6 +623,11 @@
     if (!bucket) return;
     box.innerHTML = bucket.stories.slice(0, STORIES_PER_BUCKET).map((s, i) => {
       const meta = [s.source, timeAgo(s.date)].filter(Boolean).map(escapeHtml).join(' · ');
+      const badge = s.trend ? `
+            <span class="inline-flex items-center gap-0.5 flex-none px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[9px] font-bold uppercase tracking-[0.15em]"
+                  title="Trending in Google searches: “${escapeAttr(s.trend)}”">
+              <span class="material-symbols-outlined text-[12px]">trending_up</span>Searched
+            </span>` : '';
       return `
         <button type="button" onclick="selectTrending(this.dataset.topic)"
           data-topic="${escapeAttr(s.title)}" title="${escapeAttr(s.title)}"
@@ -630,7 +635,7 @@
           ${storyThumb(s, i)}
           <span class="min-w-0 flex-1">
             <span class="block font-headline ${i === 0 ? 'text-lg sm:text-xl' : 'text-[17px]'} leading-snug text-on-surface group-hover:text-primary transition-colors line-clamp-2">${escapeHtml(s.title)}</span>
-            ${meta ? `<span class="block mt-2 font-label text-[10px] font-bold uppercase tracking-[0.15em] text-outline truncate">${meta}</span>` : ''}
+            ${meta || badge ? `<span class="flex items-center gap-2 mt-2 min-w-0">${badge}${meta ? `<span class="font-label text-[10px] font-bold uppercase tracking-[0.15em] text-outline truncate">${meta}</span>` : ''}</span>` : ''}
           </span>
         </button>`;
     }).join('');
